@@ -2,6 +2,7 @@
 
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
@@ -23,9 +24,11 @@ return RectorConfig::configure()
     // Rules that would change conventions the codebase follows consistently:
     // no strict_types declarations, untyped closures, app() instead of resolve(),
     // Carbon instead of the Date facade, scopeName() methods instead of #[Scope].
-    // A migration that cannot be undone keeps its empty down() with the reason.
+    // A migration that cannot be undone keeps its empty down() with the reason; a test
+    // that searches the Blade source for "\App\Sortable::..." keeps that text.
     ->withSkip([
         RemoveEmptyClassMethodRector::class => [__DIR__.'/database/migrations'],
+        StringClassNameToClassConstantRector::class => [__DIR__.'/tests/Feature/SortOnTouchTest.php'],
         SafeDeclareStrictTypesRector::class,
         AddClosureVoidReturnTypeWhereNoReturnRector::class,
         AddArrowFunctionReturnTypeRector::class,

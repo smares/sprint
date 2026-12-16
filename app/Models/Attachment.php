@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -41,7 +42,7 @@ class Attachment extends Model
         });
 
         static::deleted(function (self $attachment) {
-            Storage::disk()->delete($attachment->path);
+            self::deleteFilesAfterCommit([$attachment->path]);
             app(TaskSearchService::class)->index($attachment->task_id);
             app(RealtimeService::class)->taskContentChanged($attachment->task_id, 'attachment');
         });
@@ -85,6 +86,21 @@ class Attachment extends Model
     public static function extensionFor(string $mimeType): string
     {
         return MimeTypes::getDefault()->getExtensions($mimeType)[0] ?? '';
+    }
+
+    /**
+     * Remove stored files once the rows that point to them are gone for good: after the transaction commits (at once
+     * outside of one). A transaction that rolls back brings the rows back, and their files are still there.
+     *
+     * @param  list<string>  $paths
+     */
+    public static function deleteFilesAfterCommit(array $paths): void
+    {
+        if ($paths === []) {
+            return;
+        }
+
+        DB::afterCommit(fn () => Storage::disk()->delete($paths));
     }
 
     /**

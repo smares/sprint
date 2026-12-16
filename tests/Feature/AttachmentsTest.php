@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Services\LocaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 final class AttachmentsTest extends TestCase
@@ -217,6 +219,30 @@ final class AttachmentsTest extends TestCase
         }
         Storage::disk()->assertExists($other->path);
         $this->assertSame(1, Attachment::count());
+    }
+
+    public function test_the_files_stay_when_the_deletion_is_rolled_back(): void
+    {
+        $taskPath = $this->attach()->path;
+        $other = Task::factory()->for($this->project)->create();
+        $projectPath = $this->attach('projekt.pdf', task: $other)->path;
+
+        try {
+            DB::transaction(function (): never {
+                $this->task->delete();
+
+                throw new RuntimeException('database is locked');
+            });
+        } catch (RuntimeException) {
+        }
+
+        Storage::disk()->assertExists($taskPath);
+        $this->assertSame(2, Attachment::count());
+
+        DB::transaction(fn () => $this->project->delete());
+
+        Storage::disk()->assertMissing($taskPath);
+        Storage::disk()->assertMissing($projectPath);
     }
 
     public function test_sizes_are_shown_in_a_readable_way(): void

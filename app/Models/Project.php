@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'description', 'color', 'icon', 'archived_at'])]
 class Project extends Model
@@ -36,7 +35,7 @@ class Project extends Model
             $taskIds = $project->tasks()->pluck('id')->all();
 
             foreach (array_chunk($taskIds, 500) as $chunk) {
-                Storage::disk()->delete(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
+                Attachment::deleteFilesAfterCommit(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
             }
 
             app(TaskSearchService::class)->forgetMany($taskIds);

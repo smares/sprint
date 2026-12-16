@@ -590,14 +590,14 @@ class Task extends Model
     }
 
     /**
-     * Remove the stored files of this task and all its subtasks; the rows go with the task itself.
+     * Remove the stored files of this task and all its subtasks once the deletion is committed; the rows go with the task itself.
      *
      * @param  list<int>  $taskIds  This task and all its subtasks.
      */
     private function deleteAttachmentFiles(array $taskIds): void
     {
         foreach (array_chunk($taskIds, 500) as $chunk) {
-            Storage::disk()->delete(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
+            Attachment::deleteFilesAfterCommit(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
         }
     }
 

@@ -34,7 +34,7 @@ new class extends Component
     #[Computed]
     public function monthStart(): Carbon
     {
-        return (DateService::parseIsoDate($this->month.'-01') ?? now())->startOfMonth()->startOfDay();
+        return (DateService::parseIsoDate($this->month.'-01') ?? DateService::calendarToday(auth()->user()))->startOfMonth()->startOfDay();
     }
 
     /**
@@ -74,7 +74,7 @@ new class extends Component
 
     public function today(): void
     {
-        $this->month = now()->format('Y-m');
+        $this->month = DateService::calendarToday(auth()->user())->format('Y-m');
         $this->selected = [];
         unset($this->monthStart, $this->weeks, $this->undated);
     }
@@ -175,6 +175,8 @@ new class extends Component
 <div @if ($selecting) data-bar-docked @endif x-bind:data-bar-docked="$wire.selecting" data-wide>
     @php
         $offersSelecting = $this->canEdit && collect($this->weeks)->flatten(1)->contains(fn ($day) => $day['tasks']->isNotEmpty());
+        // Today where the person is, not where the server is
+        $today = \App\Services\DateService::calendarToday(auth()->user());
     @endphp
     <x-project-header :project="$project" active="calendar" :presence="$this->presenceChannel()">
         <x-slot name="selection">
@@ -214,7 +216,7 @@ new class extends Component
     <div class="space-y-4 sm:hidden">
         @forelse ($agenda as $day)
             <div wire:key="agenda-{{ $day['date']->toDateString() }}">
-                <flux:heading size="sm" @class(['mb-1', 'text-highlight-content' => $day['date']->isToday()])>{{ $day['date']->isoFormat('dd, L') }}</flux:heading>
+                <flux:heading size="sm" @class(['mb-1', 'text-highlight-content' => $day['date']->isSameDay($today)])>{{ $day['date']->isoFormat('dd, L') }}</flux:heading>
                 <div class="space-y-1">
                     @foreach ($day['tasks'] as $task)
                         <div wire:key="agenda-{{ $day['date']->toDateString() }}-{{ $task->id }}" class="flex items-center gap-1">
@@ -246,9 +248,9 @@ new class extends Component
                             {{-- The browser selects at once (`$wire.selecting`), so the day stands still then without the server drawing it anew --}}
                             @if ($this->canEdit)
                                 x-data="{ over: false }"
-                                x-on:dragover="if (! $wire.selecting) { $event.preventDefault(); over = true }"
+                                x-on:dragover="if (! $wire.selecting && $event.dataTransfer.types.includes('application/x-sprint-task')) { $event.preventDefault(); over = true }"
                                 x-on:dragleave="over = false"
-                                x-on:drop.prevent="over = false; if ($wire.selecting) { return }; const task = JSON.parse($event.dataTransfer.getData('text/plain') || '{}'); if (task.id) { $wire.moveToDay(task.id, task.from, '{{ $day['date']->toDateString() }}') }"
+                                x-on:drop.prevent="over = false; if ($wire.selecting) { return }; const task = JSON.parse($event.dataTransfer.getData('application/x-sprint-task') || '{}'); if (task.id) { $wire.moveToDay(task.id, task.from, '{{ $day['date']->toDateString() }}') }"
                                 x-bind:class="{ 'ring-2 ring-inset ring-accent': over, 'cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-700/40': ! $wire.selecting }"
                                 {{-- A click on the day itself (not on a task) opens the dialog with that day as the due date --}}
                                 x-on:click="if (! $wire.selecting && ! $event.target.closest('a, button')) { $wire.$dispatch('new-task', { dueDate: '{{ $day['date']->toDateString() }}' }) }"
@@ -260,7 +262,7 @@ new class extends Component
                             <div class="flex items-start justify-between">
                                 <div @class([
                                     'inline-flex h-6 min-w-6 items-center justify-center rounded-full text-sm',
-                                    'bg-highlight font-semibold text-white dark:text-stage-ink' => $day['date']->isToday(),
+                                    'bg-highlight font-semibold text-white dark:text-stage-ink' => $day['date']->isSameDay($today),
                                 ])>{{ $day['date']->day }}</div>
 
                                 @if ($this->canEdit)
@@ -279,7 +281,7 @@ new class extends Component
                                        @if ($this->canEdit)
                                            draggable="true"
                                            x-bind:class="{ 'ps-9': $wire.selecting, '[@media(hover:none)]:pe-7': ! $wire.selecting }"
-                                           x-on:dragstart="if ($wire.selecting) { $event.preventDefault(); return }; $event.dataTransfer.setData('text/plain', JSON.stringify({ id: {{ $task->id }}, from: '{{ $day['date']->toDateString() }}' })); $event.dataTransfer.effectAllowed = 'move'"
+                                           x-on:dragstart="if ($wire.selecting) { $event.preventDefault(); return }; $event.dataTransfer.setData('application/x-sprint-task', JSON.stringify({ id: {{ $task->id }}, from: '{{ $day['date']->toDateString() }}' })); $event.dataTransfer.effectAllowed = 'move'"
                                        @endif
                                        @class([
                                            'color-chip block truncate rounded px-1.5 py-0.5 text-xs hover:underline',

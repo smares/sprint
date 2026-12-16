@@ -167,6 +167,12 @@ final class SecuritySettingsTest extends TestCase
         $this->confirmed()->getJson(route('passkey.registration-options'))->assertOk()->assertJsonStructure(['options' => ['challenge', 'rp', 'user']]);
     }
 
+    public function test_a_browser_without_a_recent_confirmation_is_sent_to_the_security_tab(): void
+    {
+        $this->actingAs($this->user)->get(route('passkey.registration-options'))->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertRedirect(route('profile', ['tab' => 'security']));
+    }
+
     public function test_passkey_login_options_are_only_for_guests(): void
     {
         auth()->logout();

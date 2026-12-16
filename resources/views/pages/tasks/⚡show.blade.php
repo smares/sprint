@@ -768,7 +768,8 @@ new class extends Component
             return;
         }
 
-        $this->task->project->tasks()->whereKey($sectionId)->update(['title' => $title]);
+        // Through the model, so that the others looking at the project see it (RealtimeService) and the search knows it
+        $this->task->project->tasks()->findOrFail($sectionId)->update(['title' => $title]);
         $this->resetSubtaskCaches();
         $this->confirmSaved();
     }
@@ -779,7 +780,7 @@ new class extends Component
 
         abort_unless(in_array($sectionId, $this->sectionIds, true) && in_array($sectionId, $this->descendantIds, true), 404);
 
-        $this->task->project->tasks()->whereKey($sectionId)->delete();
+        $this->task->project->tasks()->findOrFail($sectionId)->delete();
         unset($this->sectionTitles[$sectionId]);
         $this->resetSubtaskCaches();
     }
@@ -916,11 +917,11 @@ new class extends Component
             'statusId' => ['required', Rule::in($this->task->project->statuses->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'assigneeId' => ['nullable', Rule::in($this->users->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'dueDate' => ['nullable', 'date'],
-            'startDate' => ['nullable', 'date', 'before_or_equal:dueDate'],
+            'startDate' => ['nullable', 'date', Rule::when($this->dueDate !== '', 'before_or_equal:dueDate')],
             'repeatUnit' => ['nullable', Rule::enum(RepeatUnit::class)],
             'repeatInterval' => ['required', 'integer', 'min:1', 'max:365'],
             'repeatMode' => ['required', Rule::enum(RepeatMode::class)],
-            'repeatUntil' => ['nullable', 'date', 'after_or_equal:dueDate'],
+            'repeatUntil' => ['nullable', 'date', Rule::when($this->repeatUnit !== '' && $this->dueDate !== '', 'after_or_equal:dueDate')],
             ...$this->fieldRules(),
             'tagIds' => ['array'],
             'tagIds.*' => ['integer', Rule::exists('tags', 'id')->where('project_id', $this->task->project_id)],

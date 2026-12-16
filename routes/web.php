@@ -67,6 +67,10 @@ Route::middleware(['guest', 'throttle:6,1'])->group(function () {
     Route::post('/passkeys/login', [PasskeyLoginController::class, 'store'])->name('passkey.login');
 });
 
+// Where the password.confirm middleware sends a browser whose confirmation ran out (requests that want JSON get 423):
+// Fortify's own routes are off, and the password is confirmed on the security tab of the profile
+Route::get('/user/confirm-password', fn () => to_route('profile', ['tab' => 'security']))->middleware('auth')->name('password.confirm');
+
 Route::middleware(['auth', 'password.confirm', 'throttle:6,1'])->group(function () {
     Route::get('/user/passkeys/options', [PasskeyRegistrationController::class, 'index'])->name('passkey.registration-options');
     Route::post('/user/passkeys', [PasskeyRegistrationController::class, 'store'])->name('passkey.store');

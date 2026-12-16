@@ -95,6 +95,21 @@ final class RealtimeTest extends TestCase
         Event::assertDispatched(fn (TaskChanged $event) => $event->kind === 'attachment' && $event->taskId === $task->id);
     }
 
+    public function test_renaming_and_deleting_a_heading_on_the_task_page_is_announced(): void
+    {
+        $this->switchOnReverb();
+        $task = Task::factory()->for($this->project)->create();
+        $heading = Task::factory()->for($this->project)->create(['parent_id' => $task->id, 'is_section' => true, 'title' => 'Alt']);
+        Event::fake([TaskChanged::class]);
+
+        Livewire::test('pages::tasks.show', ['task' => $task])->set("sectionTitles.{$heading->id}", 'Neu');
+        Event::assertDispatched(fn (TaskChanged $event) => $event->taskId === $heading->id);
+
+        Event::fake([TaskChanged::class]);
+        Livewire::test('pages::tasks.show', ['task' => $task])->call('deleteSection', $heading->id);
+        Event::assertDispatched(fn (TaskChanged $event) => $event->taskId === $heading->id);
+    }
+
     public function test_only_ids_go_over_the_socket_and_only_to_the_project_channel(): void
     {
         $event = new TaskChanged($this->project->id, 7, 'task');

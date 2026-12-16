@@ -320,6 +320,14 @@ final class McpServerTest extends TestCase
         $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => 'x', 'due_date' => 'bald'])->assertHasErrors();
     }
 
+    public function test_a_field_value_must_be_a_single_value(): void
+    {
+        $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => 'Neu', 'fields' => ['Priorität' => ['Hoch']]])
+            ->assertHasErrors(['"Priorität" takes a single value, not a list or an object.']);
+
+        $this->assertSame(0, Task::count());
+    }
+
     public function test_tasks_of_projects_one_cannot_see_cannot_be_changed_or_commented(): void
     {
         $foreign = Task::factory()->for(Project::factory()->create())->create(['title' => 'Fremd']);

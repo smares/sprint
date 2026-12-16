@@ -1137,7 +1137,8 @@ document.addEventListener('livewire:navigate', () => clearTimeout(window.sprintS
 const openTaskId = () => new URLSearchParams(window.location.search).get('task')
 
 const stepThroughTasks = (direction) => {
-    const items = [...document.querySelectorAll('[data-task-id]')].filter((item) => item.offsetParent !== null)
+    // The rows and cards of the view, not the chips of tasks mentioned in the open task (they carry data-task-id too)
+    const items = [...document.querySelectorAll('[data-opens-task]')].filter((item) => item.offsetParent !== null)
 
     if (! items.length) {
         return

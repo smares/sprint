@@ -147,6 +147,10 @@ abstract class WriteTaskTool extends SprintTool
             $field = $fields->first(fn (CustomField $field) => mb_strtolower($field->name) === mb_strtolower((string) $name))
                 ?? throw new ToolFailure("Unknown field \"{$name}\". Available: ".$fields->pluck('name')->implode(', ').'.');
 
+            if (! is_scalar($value) && $value !== null) {
+                throw new ToolFailure("\"{$field->name}\" takes a single value, not a list or an object.");
+            }
+
             $value = trim((string) ($value ?? ''));
 
             $task->setFieldValue($field, $value === '' ? null : ($field->parse($value) ?? throw new ToolFailure(match ($field->type) {

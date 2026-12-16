@@ -183,6 +183,15 @@ final class CommandPaletteTest extends TestCase
             ->assertSee('Alle Ergebnisse für „angeb“ anzeigen');
     }
 
+    public function test_tasks_found_beyond_their_title_carry_the_query_so_the_browser_keeps_them(): void
+    {
+        Task::factory()->for($this->project('Website'))->create(['title' => 'Angebot schreiben', 'description' => 'Rechnung beilegen']);
+
+        Livewire::test('command-palette')->set('query', 'rechnung')
+            ->assertSee('Angebot schreiben')
+            ->assertSeeHtml('keywords="rechnung"');
+    }
+
     public function test_only_tasks_from_visible_projects_are_offered(): void
     {
         Task::factory()->for($this->project('Meins'))->create(['title' => 'Offenes Thema']);

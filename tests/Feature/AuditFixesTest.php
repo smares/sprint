@@ -132,7 +132,7 @@ final class AuditFixesTest extends TestCase
 
         SprintServer::actingAs(User::where('is_admin', true)->firstOrFail())
             ->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => 'X', 'due_date' => 'next monday'])
-            ->assertHasErrors();
+            ->assertHasErrors(['Das Feld due date muss dem Format Y-m-d entsprechen.']);
 
         $this->assertSame(0, Task::where('title', 'X')->count());
     }

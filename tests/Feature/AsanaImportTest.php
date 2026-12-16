@@ -634,7 +634,7 @@ final class AsanaImportTest extends TestCase
 
     public function test_an_answer_that_is_not_json_does_not_pass_for_an_empty_list(): void
     {
-        Http::fake(['*' => Http::response('<html>Please log in to the Wi-Fi</html>', 200)]);
+        Http::fake(['app.asana.com/*' => Http::response('<html>Please log in to the Wi-Fi</html>', 200)]);
 
         $this->expectException(AsanaException::class);
         $this->expectExceptionMessage('not JSON');
@@ -707,7 +707,7 @@ final class AsanaImportTest extends TestCase
 
     public function test_redirects_of_the_client_stay_on_https(): void
     {
-        Http::fake(['*' => Http::response(['data' => []])]);
+        Http::fake(['app.asana.com/*' => Http::response(['data' => []])]);
 
         (new AsanaClient('t'))->get('workspaces');
 

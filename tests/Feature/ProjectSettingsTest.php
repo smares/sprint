@@ -136,6 +136,15 @@ final class ProjectSettingsTest extends TestCase
         $this->assertTrue(auth()->user()->can('edit', $this->project->fresh()));
     }
 
+    public function test_the_name_in_the_delete_dialog_is_text_not_markup(): void
+    {
+        $this->project->update(['name' => "O'Reilly <script>alert(1)</script>"]);
+
+        $this->settings()
+            ->assertSeeHtml('<strong>O&#039;Reilly &lt;script&gt;alert(1)&lt;/script&gt;</strong>')
+            ->assertDontSeeHtml('<script>alert(1)</script>');
+    }
+
     public function test_deleting_needs_the_exact_name(): void
     {
         $this->settings()->set('confirmName', 'webseite')->call('delete')->assertHasErrors('confirmName');

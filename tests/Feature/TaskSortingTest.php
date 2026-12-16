@@ -137,7 +137,9 @@ final class TaskSortingTest extends TestCase
 
         Livewire::test('pages::tasks.show', ['task' => $root])
             ->call('moveSubtask', $other->id, 0, $root->id)
-            ->assertStatus(404);
+            ->assertNotFound();
+
+        $this->assertNull($other->fresh()->parent_id);
     }
 
     public function test_list_can_be_reordered_manually(): void

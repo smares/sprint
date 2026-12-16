@@ -164,6 +164,8 @@ final class SubtasksTest extends TestCase
             ->set('parentId', (string) $foreign->id)
             ->call('save')
             ->assertHasErrors('parentId');
+
+        $this->assertNull($task->fresh()->parent_id);
     }
 
     public function test_deleting_a_task_deletes_its_subtasks(): void

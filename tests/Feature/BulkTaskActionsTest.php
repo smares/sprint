@@ -485,6 +485,9 @@ final class BulkTaskActionsTest extends TestCase
         $page->set('bulkStatus', (string) $foreignStatus->id)->call('applyBulkChanges')->assertHasErrors('bulkStatus');
         $page->set('bulkStatus', '')->set('bulkAssignee', (string) $outsider->id)->call('applyBulkChanges')->assertHasErrors('bulkAssignee');
         $page->set('bulkAssignee', '')->set('bulkAddTags', [(string) $foreignTag->id])->call('applyBulkChanges')->assertHasErrors('bulkAddTags.0');
+
+        $task->refresh();
+        $this->assertSame([$this->project->defaultStatus()->id, null, 0], [$task->status_id, $task->assignee_id, $task->tags()->count()]);
     }
 
     public function test_an_empty_form_or_selection_changes_nothing(): void

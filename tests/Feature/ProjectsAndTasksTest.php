@@ -217,12 +217,17 @@ final class ProjectsAndTasksTest extends TestCase
 
     public function test_task_rejects_invalid_status(): void
     {
-        $task = Task::factory()->create();
+        $task = Task::factory()->create(['title' => 'Alt']);
+        $status = $task->status_id;
 
         Livewire::test('pages::tasks.show', ['task' => $task])
+            ->set('title', 'Neu')
             ->set('statusId', (string) Task::factory()->create()->status_id)
             ->call('save')
             ->assertHasErrors('statusId');
+
+        // Nothing of the form is saved, the valid fields neither
+        $this->assertSame([$status, 'Alt'], [$task->fresh()->status_id, $task->fresh()->title]);
     }
 
     public function test_comment_can_be_added(): void

@@ -315,9 +315,11 @@ final class McpServerTest extends TestCase
 
     public function test_input_is_validated(): void
     {
-        $this->tool(CreateTask::class, ['project_id' => $this->project->id])->assertHasErrors();
-        $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => str_repeat('x', 256)])->assertHasErrors();
-        $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => 'x', 'due_date' => 'bald'])->assertHasErrors();
+        $this->tool(CreateTask::class, ['project_id' => $this->project->id])->assertHasErrors(['Das Feld Titel ist erforderlich.']);
+        $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => str_repeat('x', 256)])->assertHasErrors(['Das Feld Titel darf höchstens 255 Zeichen lang sein.']);
+        $this->tool(CreateTask::class, ['project_id' => $this->project->id, 'title' => 'x', 'due_date' => 'bald'])->assertHasErrors(['Das Feld due date muss dem Format Y-m-d entsprechen.']);
+
+        $this->assertSame(0, $this->project->tasks()->count());
     }
 
     public function test_a_field_value_must_be_a_single_value(): void
@@ -473,7 +475,8 @@ final class McpServerTest extends TestCase
         $comment = $task->comments()->firstOrFail();
         $this->assertSame($this->user->id, $comment->user_id);
         $this->assertSame('Erledigt, bitte prüfen.', $comment->body);
-        $this->tool(AddComment::class, ['task_id' => $task->id, 'body' => ''])->assertHasErrors();
+        $this->tool(AddComment::class, ['task_id' => $task->id, 'body' => ''])->assertHasErrors(['Das Feld body ist erforderlich.']);
+        $this->assertSame(1, $task->comments()->count());
     }
 
     public function test_application_admins_can_work_in_every_project(): void

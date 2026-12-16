@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CalendarAndTimelineTest extends TestCase
+final class CalendarAndTimelineTest extends TestCase
 {
     use RefreshDatabase;
 

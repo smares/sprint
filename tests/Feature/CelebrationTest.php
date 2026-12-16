@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CelebrationTest extends TestCase
+final class CelebrationTest extends TestCase
 {
     use RefreshDatabase;
 

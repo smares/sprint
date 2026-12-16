@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskAssignmentNotificationsTest extends TestCase
+final class TaskAssignmentNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

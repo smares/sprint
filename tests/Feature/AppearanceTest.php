@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AppearanceTest extends TestCase
+final class AppearanceTest extends TestCase
 {
     use RefreshDatabase;
 

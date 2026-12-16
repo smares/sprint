@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AuditFixesTest extends TestCase
+final class AuditFixesTest extends TestCase
 {
     use RefreshDatabase;
 

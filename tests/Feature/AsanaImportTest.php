@@ -28,7 +28,7 @@ use Tests\TestCase;
  * Asana's API is answered from a small workspace: two projects, a task that lies in both, a subtask, dependencies,
  * comments, an attachment and people of whom one has no account here.
  */
-class AsanaImportTest extends TestCase
+final class AsanaImportTest extends TestCase
 {
     use RefreshDatabase;
 

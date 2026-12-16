@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectStatisticsTest extends TestCase
+final class ProjectStatisticsTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * The keys themselves are handled in app.js; here: the overview, the hooks it relies on and the "e" action.
  */
-class KeyboardShortcutsTest extends TestCase
+final class KeyboardShortcutsTest extends TestCase
 {
     use RefreshDatabase;
 

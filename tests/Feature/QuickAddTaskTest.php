@@ -13,7 +13,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class QuickAddTaskTest extends TestCase
+final class QuickAddTaskTest extends TestCase
 {
     use RefreshDatabase;
 

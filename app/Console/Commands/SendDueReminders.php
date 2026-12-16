@@ -11,7 +11,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
-#[Signature('reminders:send {--force : Send again even if today\'s reminders have already gone out}')]
+#[Signature("reminders:send {--force : Send again even if today's reminders have already gone out}")]
 #[Description('Puts an inbox entry for every open task due tomorrow in the inbox of its assignee and collaborators')]
 class SendDueReminders extends Command
 {

@@ -11,7 +11,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CollaboratorFilterTest extends TestCase
+final class CollaboratorFilterTest extends TestCase
 {
     use RefreshDatabase;
 

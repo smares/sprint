@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class DoNotDisturbTest extends TestCase
+final class DoNotDisturbTest extends TestCase
 {
     use RefreshDatabase;
 

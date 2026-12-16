@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Symfony\Component\Finder\SplFileInfo;
 use Tests\TestCase;
 
-class ValidationMessagesTest extends TestCase
+final class ValidationMessagesTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CommandPaletteTest extends TestCase
+final class CommandPaletteTest extends TestCase
 {
     use RefreshDatabase;
 

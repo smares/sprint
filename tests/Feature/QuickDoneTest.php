@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class QuickDoneTest extends TestCase
+final class QuickDoneTest extends TestCase
 {
     use RefreshDatabase;
 

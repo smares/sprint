@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class SecurityHeadersTest extends TestCase
+final class SecurityHeadersTest extends TestCase
 {
     use RefreshDatabase;
 

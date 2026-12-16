@@ -20,7 +20,7 @@ use Tests\TestCase;
  * Points in time (comments, history, attachments, token expiry, archiving) appear on the clock of the person looking;
  * calendar days (due date) never move. The application itself runs in UTC here, so stored values are unambiguous.
  */
-class TimeDisplayTest extends TestCase
+final class TimeDisplayTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -204,7 +204,8 @@ class TimeDisplayTest extends TestCase
         $user = $this->viewer('Pacific/Auckland');
         $user->createToken('Laptop', ['*'], $this->utc('2099-06-20 23:30:00'));
         $this->actingAs($user);
-        session(['auth.password_confirmed_at' => time()]);
+        session(['auth.password_confirmed_at' => \Carbon\Carbon::now()
+            ->getTimestamp()]);
 
         Livewire::test('api-tokens')->assertSee('21.06.2099')->assertDontSee('20.06.2099');
     }
@@ -220,7 +221,9 @@ class TimeDisplayTest extends TestCase
 
     public function test_the_time_until_which_a_password_stays_confirmed_follows_the_person(): void
     {
-        $confirmedAt = time() - 600;
+        $confirmedAt = \Carbon\Carbon::now()
+            ->subMinutes(10)
+            ->getTimestamp();
         $until = Carbon::createFromTimestampUTC($confirmedAt + (int) config('auth.password_timeout', 10800));
         $this->actingAs($this->viewer('Asia/Tokyo'));
         session(['auth.password_confirmed_at' => $confirmedAt]);

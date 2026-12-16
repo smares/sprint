@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -11,7 +12,7 @@ use Laravel\Passkeys\Passkey;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProfileTest extends TestCase
+final class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -104,8 +105,10 @@ class ProfileTest extends TestCase
         config(['session.driver' => 'database']);
         $this->user->createToken('Laptop');
         DB::table('sessions')->insert([
-            ['id' => 'fremd', 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => time()],
-            ['id' => session()->getId(), 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 'fremd', 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => Carbon::now()
+                ->getTimestamp()],
+            ['id' => session()->getId(), 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => Carbon::now()
+                ->getTimestamp()],
         ]);
 
         Livewire::test('pages::profile')

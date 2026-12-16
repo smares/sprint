@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class SelectionInViewsTest extends TestCase
+final class SelectionInViewsTest extends TestCase
 {
     use RefreshDatabase;
 

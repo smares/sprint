@@ -1,6 +1,7 @@
 <?php
 
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
+use Rector\CodingStyle\Rector\String_\UseClassKeywordForClassNameResolutionRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
@@ -10,7 +11,6 @@ use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnR
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ClassMethod\ScopeNamedClassMethodToScopeAttributedClassMethodRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
-use RectorLaravel\Rector\FuncCall\ConfigToTypedConfigMethodCallRector;
 use RectorLaravel\Rector\FuncCall\RemoveDumpDataDeadCodeRector;
 use RectorLaravel\Rector\MethodCall\AssertSeeToAssertSeeHtmlRector;
 use RectorLaravel\Rector\MethodCall\DateWhereClauseToShorthandRector;
@@ -50,6 +50,8 @@ return RectorConfig::configure()
     )
     ->withPhpSets(php83: true)
     // Laravel's sets beyond its version upgrades. Left off:
+    // - typed config() calls: config()->string() and the like throw where a value is unset or of another type
+    //   (no VAPID key, a test setting a chance of 1), which a cast takes as it is;
     // - static to injection: facades and helpers would become constructor arguments;
     // - factories: HasFactory on models without a factory;
     // - Eloquent's magic methods through query(): the code calls them statically (Task::where()), not through query();
@@ -64,7 +66,6 @@ return RectorConfig::configure()
         FakerSetList::FAKER_10,
     ])
     ->withRules([
-        ConfigToTypedConfigMethodCallRector::class,
         DateWhereClauseToShorthandRector::class,
         RemoveDumpDataDeadCodeRector::class,
         ReverseConditionableMethodCallRector::class,
@@ -84,6 +85,7 @@ return RectorConfig::configure()
         __DIR__.'/bootstrap/cache',
         RemoveEmptyClassMethodRector::class => [__DIR__.'/database/migrations'],
         StringClassNameToClassConstantRector::class => [__DIR__.'/tests/Feature/SortOnTouchTest.php'],
+        UseClassKeywordForClassNameResolutionRector::class => [__DIR__.'/tests/Feature/SortOnTouchTest.php'],
         ArrayToFirstClassCallableRector::class => [__DIR__.'/config'],
         SafeDeclareStrictTypesRector::class,
         AddClosureVoidReturnTypeWhereNoReturnRector::class,

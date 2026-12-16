@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Services\AsanaTextService;
 use PHPUnit\Framework\TestCase;
 
-class AsanaTextServiceTest extends TestCase
+final class AsanaTextServiceTest extends TestCase
 {
     private function markdown(string $html, string $plain = 'plain'): string
     {

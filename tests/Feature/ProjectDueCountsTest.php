@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectDueCountsTest extends TestCase
+final class ProjectDueCountsTest extends TestCase
 {
     use RefreshDatabase;
 

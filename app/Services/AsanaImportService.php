@@ -1479,7 +1479,7 @@ class AsanaImportService
             $ids = DB::table('asana_imports')
                 ->join($table, "{$table}.id", '=', 'asana_imports.model_id')
                 ->where('asana_imports.kind', $kind)
-                ->where("{$table}.{$column}", 'like', '%app.asana.com%')
+                ->whereLike("{$table}.{$column}", '%app.asana.com%')
                 ->pluck("{$table}.id");
 
             foreach ($ids as $id) {

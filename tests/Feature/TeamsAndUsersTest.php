@@ -13,7 +13,7 @@ use Laravel\Passkeys\Passkey;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TeamsAndUsersTest extends TestCase
+final class TeamsAndUsersTest extends TestCase
 {
     use RefreshDatabase;
 

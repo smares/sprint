@@ -19,7 +19,7 @@ use Tests\TestCase;
  * ("Tomorrow") with the full date as the title. The words count calendar days, so summer time never shifts them, and
  * "today" is the day of the person looking.
  */
-class DateDisplayTest extends TestCase
+final class DateDisplayTest extends TestCase
 {
     use RefreshDatabase;
 

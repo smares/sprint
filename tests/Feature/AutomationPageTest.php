@@ -18,7 +18,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AutomationPageTest extends TestCase
+final class AutomationPageTest extends TestCase
 {
     use RefreshDatabase;
 

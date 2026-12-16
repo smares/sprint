@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class MyTasksTest extends TestCase
+final class MyTasksTest extends TestCase
 {
     use RefreshDatabase;
 

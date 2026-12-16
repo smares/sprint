@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class BoardSortingTest extends TestCase
+final class BoardSortingTest extends TestCase
 {
     use RefreshDatabase;
 

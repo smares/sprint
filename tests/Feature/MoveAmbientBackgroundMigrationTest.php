@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-class MoveAmbientBackgroundMigrationTest extends TestCase
+final class MoveAmbientBackgroundMigrationTest extends TestCase
 {
     use RefreshDatabase;
 

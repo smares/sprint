@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectsAndTasksTest extends TestCase
+final class ProjectsAndTasksTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -258,7 +258,7 @@ class ProjectsAndTasksTest extends TestCase
             ->assertRedirect(route('projects.show', $task->project_id));
 
         $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
-        $this->assertDatabaseCount('comments', 0);
+        $this->assertDatabaseEmpty('comments');
     }
 
     public function test_my_tasks_shows_only_open_tasks_assigned_to_me(): void

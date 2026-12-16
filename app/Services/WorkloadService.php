@@ -84,7 +84,7 @@ class WorkloadService
             [...$bindings, ...$bindings],
         );
 
-        $firstTasks = DB::fromSub($ranked, 'ranked')
+        $firstTasks = DB::query()->fromSub($ranked, 'ranked')
             ->where('position', '<=', self::TITLES)
             ->orderBy('position')
             ->get()

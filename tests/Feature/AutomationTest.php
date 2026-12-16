@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AutomationTest extends TestCase
+final class AutomationTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -73,18 +73,13 @@ class AutomationTest extends TestCase
         return Task::factory()->for($this->project)->create($attributes);
     }
 
-    private function progress(): int
-    {
-        return $this->project->statuses()->skip(1)->firstOrFail()->id;
-    }
-
     public function test_a_status_trigger_sets_the_assignee_and_records_it_under_the_rule_name(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['name' => 'Fertig an Anna']);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['name' => 'Fertig an Anna']);
         $task = $this->task(['assignee_id' => null]);
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame($this->anna->id, $task->fresh()->assignee_id);
 
@@ -99,11 +94,11 @@ class AutomationTest extends TestCase
 
     public function test_the_task_that_triggered_the_rule_is_brought_up_to_date(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id], ['type' => AutomationAction::ShiftDueDate, 'value' => 3]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id], ['type' => AutomationAction::ShiftDueDate, 'value' => 3]]);
         $task = $this->task(['assignee_id' => null, 'due_date' => null]);
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame($this->anna->id, $task->assignee_id);
         $this->assertSame('2026-10-11', $task->due_date->toDateString());
@@ -266,11 +261,11 @@ class AutomationTest extends TestCase
     {
         $checked = Tag::factory()->for($this->project)->create(['name' => 'geprüft']);
         $mine = Tag::factory()->for($this->project)->create(['name' => 'Kunde']);
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::AddTag, 'value' => $checked->id]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::AddTag, 'value' => $checked->id]]);
         $task = $this->task();
 
         Livewire::actingAs($this->bernd)->test('pages::tasks.show', ['task' => $task])
-            ->set('statusId', (string) $this->progress())
+            ->set('statusId', (string) $this->project->statuses()->skip(1)->firstOrFail()->id)
             ->set('tagIds', [(string) $mine->id])
             ->call('save')->assertHasNoErrors()
             ->assertSet('tagIds', [(string) $checked->id, (string) $mine->id]);
@@ -281,14 +276,14 @@ class AutomationTest extends TestCase
     public function test_conditions_must_hold_after_the_change(): void
     {
         $bug = Tag::factory()->for($this->project)->create();
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['conditions' => ['tag_id' => $bug->id]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['conditions' => ['tag_id' => $bug->id]]);
         $plain = $this->task();
         $tagged = $this->task();
         $tagged->tags()->attach($bug);
 
         $this->actingAs($this->bernd);
-        $plain->update(['status_id' => $this->progress()]);
-        $tagged->update(['status_id' => $this->progress()]);
+        $plain->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
+        $tagged->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertNull($plain->fresh()->assignee_id);
         $this->assertSame($this->anna->id, $tagged->fresh()->assignee_id);
@@ -297,12 +292,12 @@ class AutomationTest extends TestCase
     public function test_rules_do_not_trigger_each_other(): void
     {
         $tag = Tag::factory()->for($this->project)->create();
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::AddTag, 'value' => $tag->id]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::AddTag, 'value' => $tag->id]]);
         $this->rule(AutomationTrigger::TagAdded, $tag->id, [['type' => AutomationAction::Comment, 'value' => 'Kette']]);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame(1, $task->tags()->count());
         $this->assertSame(0, $task->comments()->count());
@@ -371,14 +366,14 @@ class AutomationTest extends TestCase
     public function test_people_without_access_to_the_project_are_not_assigned_or_notified(): void
     {
         $outsider = User::factory()->create();
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [
             ['type' => AutomationAction::SetAssignee, 'value' => $outsider->id],
             ['type' => AutomationAction::Notify, 'value' => $outsider->id],
         ]);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertNull($task->fresh()->assignee_id);
         $this->assertSame(0, $outsider->notifications()->count());
@@ -388,27 +383,27 @@ class AutomationTest extends TestCase
     {
         $foreign = Project::factory()->create();
         $foreignTag = Tag::factory()->for($foreign)->create();
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [
             ['type' => AutomationAction::AddTag, 'value' => $foreignTag->id],
             ['type' => AutomationAction::SetStatus, 'value' => $foreign->defaultStatus()->id],
         ]);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame(0, $task->tags()->count());
-        $this->assertSame($this->progress(), $task->fresh()->status_id);
+        $this->assertSame($this->project->statuses()->skip(1)->firstOrFail()->id, $task->fresh()->status_id);
     }
 
     public function test_a_rule_switches_itself_off_when_its_creator_may_no_longer_edit(): void
     {
-        $rule = $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]]);
+        $rule = $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]]);
         $this->project->setRole($this->owner, ProjectRole::Viewer);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertNull($task->fresh()->assignee_id);
         $this->assertFalse($rule->fresh()->enabled);
@@ -416,20 +411,20 @@ class AutomationTest extends TestCase
 
     public function test_disabled_rules_and_rules_of_other_projects_do_not_run(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['enabled' => false]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['enabled' => false]);
         $other = Project::factory()->create();
         $other->setRole($this->owner, ProjectRole::Admin);
         Automation::factory()->create([
             'project_id' => $other->id,
             'created_by' => $this->owner->id,
             'trigger' => AutomationTrigger::StatusChanged,
-            'trigger_value' => $this->progress(),
+            'trigger_value' => $this->project->statuses()->skip(1)->firstOrFail()->id,
             'actions' => [['type' => AutomationAction::SetAssignee->value, 'value' => $this->anna->id]],
         ]);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertNull($task->fresh()->assignee_id);
     }
@@ -470,11 +465,11 @@ class AutomationTest extends TestCase
 
     public function test_the_entry_keeps_the_name_when_the_rule_is_deleted(): void
     {
-        $rule = $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['name' => 'Alte Regel']);
+        $rule = $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]], ['name' => 'Alte Regel']);
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
         $rule->delete();
 
         $entry = $task->activities()->where('type', ActivityType::AssigneeChanged)->sole();
@@ -484,11 +479,11 @@ class AutomationTest extends TestCase
 
     public function test_moving_the_due_date_back_keeps_the_start_before_it(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::ShiftDueDate, 'value' => -5]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::ShiftDueDate, 'value' => -5]]);
         $task = $this->task(['start_date' => '2026-10-12', 'due_date' => '2026-10-15']);
 
         $this->actingAs($this->owner);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $task->refresh();
         $this->assertSame('2026-10-10', $task->due_date->toDateString());
@@ -497,11 +492,11 @@ class AutomationTest extends TestCase
 
     public function test_a_task_without_due_date_is_due_the_given_days_from_today(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::ShiftDueDate, 'value' => 3]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::ShiftDueDate, 'value' => 3]]);
         $task = $this->task(['start_date' => null, 'due_date' => null]);
 
         $this->actingAs($this->owner);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame('2026-10-11', $task->fresh()->due_date->toDateString());
     }
@@ -513,7 +508,7 @@ class AutomationTest extends TestCase
         $this->actingAs($this->owner);
 
         DB::enableQueryLog();
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
         $automationQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], '"automations"'));
 
         $this->assertCount(1, $automationQueries);
@@ -522,12 +517,12 @@ class AutomationTest extends TestCase
 
     public function test_an_automation_that_assigns_a_collaborator_takes_them_off_the_collaborators(): void
     {
-        $this->rule(AutomationTrigger::StatusChanged, $this->progress(), [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]]);
+        $this->rule(AutomationTrigger::StatusChanged, $this->project->statuses()->skip(1)->firstOrFail()->id, [['type' => AutomationAction::SetAssignee, 'value' => $this->anna->id]]);
         $task = $this->task(['assignee_id' => null]);
         $task->collaborators()->attach($this->anna);
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->assertSame($this->anna->id, $task->fresh()->assignee_id);
         $this->assertSame(0, $task->collaborators()->count());
@@ -539,7 +534,7 @@ class AutomationTest extends TestCase
         $task = $this->task();
 
         $this->actingAs($this->bernd);
-        $task->update(['status_id' => $this->progress()]);
+        $task->update(['status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
         $this->assertSame(0, $task->comments()->count());
 
         $task->toggleDone();
@@ -568,14 +563,14 @@ class AutomationTest extends TestCase
     public function test_the_complete_action_finishes_the_task_without_moving_it(): void
     {
         $this->rule(AutomationTrigger::AssigneeChanged, $this->anna->id, [['type' => AutomationAction::Complete, 'value' => null]], ['name' => 'Gleich erledigt']);
-        $task = $this->task(['assignee_id' => null, 'status_id' => $this->progress()]);
+        $task = $this->task(['assignee_id' => null, 'status_id' => $this->project->statuses()->skip(1)->firstOrFail()->id]);
 
         $this->actingAs($this->bernd);
         $task->update(['assignee_id' => $this->anna->id]);
 
         $task->refresh();
         $this->assertTrue($task->isDone());
-        $this->assertSame($this->progress(), $task->status_id);
+        $this->assertSame($this->project->statuses()->skip(1)->firstOrFail()->id, $task->status_id);
 
         $entry = $task->activities()->where('type', ActivityType::Completed)->sole();
         $this->assertNull($entry->user_id);

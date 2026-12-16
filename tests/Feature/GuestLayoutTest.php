@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class GuestLayoutTest extends TestCase
+final class GuestLayoutTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -14,7 +14,8 @@ use Illuminate\Notifications\Notification;
  */
 class EmailChanged extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     public function __construct(public string $previousEmail) {}
 

@@ -28,7 +28,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
-class McpServerTest extends TestCase
+final class McpServerTest extends TestCase
 {
     use RefreshDatabase;
 

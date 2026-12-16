@@ -17,7 +17,9 @@ use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 #[DeleteWhenMissingModels]
 class TaskAssigned extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, PausesMail, Queueable;
+    use BuildsLocalizedMail;
+    use PausesMail;
+    use Queueable;
 
     public function __construct(public Task $task, public ?string $assignedBy = null) {}
 

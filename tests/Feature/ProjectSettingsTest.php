@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectSettingsTest extends TestCase
+final class ProjectSettingsTest extends TestCase
 {
     use RefreshDatabase;
 

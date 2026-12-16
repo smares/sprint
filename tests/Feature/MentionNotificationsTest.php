@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class MentionNotificationsTest extends TestCase
+final class MentionNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

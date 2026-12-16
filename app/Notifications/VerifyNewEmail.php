@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\URL;
  */
 class VerifyNewEmail extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     /** How long the link works. */
     public const VALID_MINUTES = 60;

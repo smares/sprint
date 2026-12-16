@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class DailyDigestTest extends TestCase
+final class DailyDigestTest extends TestCase
 {
     use RefreshDatabase;
 

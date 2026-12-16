@@ -13,7 +13,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CustomFieldsInListTest extends TestCase
+final class CustomFieldsInListTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -22,7 +22,7 @@ use Mockery;
 use ReflectionClass;
 use Tests\TestCase;
 
-class McpAttachmentsTest extends TestCase
+final class McpAttachmentsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -223,10 +223,13 @@ class McpAttachmentsTest extends TestCase
     {
         $url = $this->link();
 
-        $this->upload($url, '')->assertStatus(422);
+        $this->upload($url, '')
+            ->assertUnprocessable();
         $this->upload($url, str_repeat('x', Attachment::MAX_KILOBYTES * 1024 + 1))->assertStatus(413);
-        $this->call('PUT', $url, [], [], [], ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'], "--x\r\n--x--")->assertStatus(415)->assertJsonPath('message', fn (string $message) => str_contains($message, 'curl -T'));
-        $this->call('PUT', $url, [], [], [], ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], 'a=b')->assertStatus(415);
+        $this->call('PUT', $url, [], [], [], ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'], "--x\r\n--x--")
+            ->assertUnsupportedMediaType()->assertJsonPath('message', fn (string $message) => str_contains($message, 'curl -T'));
+        $this->call('PUT', $url, [], [], [], ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], 'a=b')
+            ->assertUnsupportedMediaType();
         $this->upload($url, 'klein', ['CONTENT_LENGTH' => Attachment::MAX_KILOBYTES * 1024 + 1])->assertStatus(413);
         $this->assertSame(0, $this->task->attachments()->count());
 
@@ -258,7 +261,8 @@ class McpAttachmentsTest extends TestCase
         $lock = Cache::lock(McpUploadController::grantKey(basename($url)).':lock', 60);
         $this->assertTrue($lock->get());
 
-        $this->upload($url, 'x')->assertStatus(409);
+        $this->upload($url, 'x')
+            ->assertConflict();
 
         $lock->release();
         $this->upload($url, 'x')->assertCreated();

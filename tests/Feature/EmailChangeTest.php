@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class EmailChangeTest extends TestCase
+final class EmailChangeTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -11,7 +11,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ListDoneFilterTest extends TestCase
+final class ListDoneFilterTest extends TestCase
 {
     use RefreshDatabase;
 

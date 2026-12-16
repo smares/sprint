@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Part\DataPart;
 use Tests\TestCase;
 
-class BrandingTest extends TestCase
+final class BrandingTest extends TestCase
 {
     use RefreshDatabase;
 

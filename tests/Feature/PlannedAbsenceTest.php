@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class PlannedAbsenceTest extends TestCase
+final class PlannedAbsenceTest extends TestCase
 {
     use RefreshDatabase;
 

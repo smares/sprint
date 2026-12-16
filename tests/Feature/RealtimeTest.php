@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use ReflectionMethod;
 use Tests\TestCase;
 
-class RealtimeTest extends TestCase
+final class RealtimeTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -90,9 +90,9 @@ class RealtimeTest extends TestCase
         Attachment::factory()->for($task)->create();
         $task->delete();
 
-        Event::assertDispatched(TaskChanged::class, fn (TaskChanged $event) => $event->projectId === $this->project->id && $event->taskId === $task->id && $event->kind === 'task');
-        Event::assertDispatched(TaskChanged::class, fn (TaskChanged $event) => $event->kind === 'comment' && $event->taskId === $task->id);
-        Event::assertDispatched(TaskChanged::class, fn (TaskChanged $event) => $event->kind === 'attachment' && $event->taskId === $task->id);
+        Event::assertDispatched(fn (TaskChanged $event) => $event->projectId === $this->project->id && $event->taskId === $task->id && $event->kind === 'task');
+        Event::assertDispatched(fn (TaskChanged $event) => $event->kind === 'comment' && $event->taskId === $task->id);
+        Event::assertDispatched(fn (TaskChanged $event) => $event->kind === 'attachment' && $event->taskId === $task->id);
     }
 
     public function test_only_ids_go_over_the_socket_and_only_to_the_project_channel(): void
@@ -116,7 +116,7 @@ class RealtimeTest extends TestCase
             ->call('bulkComplete');
 
         Event::assertDispatchedTimes(TaskChanged::class, 1);
-        Event::assertDispatched(TaskChanged::class, fn (TaskChanged $event) => $event->taskId === null && $event->kind === 'bulk');
+        Event::assertDispatched(fn (TaskChanged $event) => $event->taskId === null && $event->kind === 'bulk');
     }
 
     public function test_a_bulk_delete_sends_one_message(): void
@@ -141,7 +141,7 @@ class RealtimeTest extends TestCase
 
         $person->notifyNow(new TaskStatusChanged($task, 'Offen', 'Erledigt', 'Anna'));
 
-        Event::assertDispatched(InboxUpdated::class, fn (InboxUpdated $event) => $event->userId === $person->id);
+        Event::assertDispatched(fn (InboxUpdated $event) => $event->userId === $person->id);
         $this->assertSame("private-user.{$person->id}", (new InboxUpdated($person->id))->broadcastOn()[0]->name);
     }
 

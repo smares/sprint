@@ -15,7 +15,8 @@ use Illuminate\Notifications\Notification;
  */
 class AccountRegisteredWithGoogle extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     public function __construct(public User $registered) {}
 

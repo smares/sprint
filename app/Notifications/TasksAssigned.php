@@ -14,7 +14,9 @@ use Illuminate\Notifications\Notification;
  */
 class TasksAssigned extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, PausesMail, Queueable;
+    use BuildsLocalizedMail;
+    use PausesMail;
+    use Queueable;
 
     /** How many tasks the mail lists before it says "and n more". */
     public const LISTED = 25;

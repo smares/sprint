@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectRolesTest extends TestCase
+final class ProjectRolesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -135,7 +135,7 @@ class ProjectRolesTest extends TestCase
         $open()->set("newSubtaskTitles.{$task->id}", 'x')->call('addSubtask', $task->id)->assertForbidden();
 
         $this->assertSame($task->title, $task->fresh()->title);
-        $this->assertDatabaseCount('comments', 0);
+        $this->assertDatabaseEmpty('comments');
     }
 
     public function test_viewers_can_still_switch_their_own_notifications_off(): void

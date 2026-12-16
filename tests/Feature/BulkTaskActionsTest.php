@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class BulkTaskActionsTest extends TestCase
+final class BulkTaskActionsTest extends TestCase
 {
     use RefreshDatabase;
 

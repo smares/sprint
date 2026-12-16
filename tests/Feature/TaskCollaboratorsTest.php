@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskCollaboratorsTest extends TestCase
+final class TaskCollaboratorsTest extends TestCase
 {
     use RefreshDatabase;
 

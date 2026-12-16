@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * Enter that submits or finishes something does nothing while an input method is composing text: it only confirms the composition.
  */
-class ComposingEnterTest extends TestCase
+final class ComposingEnterTest extends TestCase
 {
     use RefreshDatabase;
 

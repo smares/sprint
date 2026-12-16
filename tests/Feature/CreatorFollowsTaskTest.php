@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CreatorFollowsTaskTest extends TestCase
+final class CreatorFollowsTaskTest extends TestCase
 {
     use RefreshDatabase;
 

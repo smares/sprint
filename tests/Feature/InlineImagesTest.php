@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class InlineImagesTest extends TestCase
+final class InlineImagesTest extends TestCase
 {
     use RefreshDatabase;
 

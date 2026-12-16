@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TagManagementTest extends TestCase
+final class TagManagementTest extends TestCase
 {
     use RefreshDatabase;
 

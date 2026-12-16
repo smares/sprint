@@ -15,7 +15,7 @@ use Minishlink\WebPush\VAPID;
 use NotificationChannels\WebPush\PushSubscription;
 use Tests\TestCase;
 
-class PushNotificationsTest extends TestCase
+final class PushNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

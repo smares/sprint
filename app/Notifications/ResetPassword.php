@@ -13,7 +13,8 @@ use Illuminate\Notifications\Notification;
  */
 class ResetPassword extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     public function __construct(public string $token) {}
 

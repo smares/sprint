@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskSortingTest extends TestCase
+final class TaskSortingTest extends TestCase
 {
     use RefreshDatabase;
 

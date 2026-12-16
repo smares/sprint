@@ -18,7 +18,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ReactionTest extends TestCase
+final class ReactionTest extends TestCase
 {
     use RefreshDatabase;
 

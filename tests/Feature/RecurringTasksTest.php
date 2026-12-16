@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class RecurringTasksTest extends TestCase
+final class RecurringTasksTest extends TestCase
 {
     use RefreshDatabase;
 

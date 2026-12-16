@@ -6,6 +6,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\AccountRegisteredWithGoogle;
 use App\Services\SsoSettings;
+use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,8 @@ class GoogleAuthController extends Controller
         $this->ensureAvailable();
 
         // Google replaces the second factor: connecting needs the password again (asked in the profile)
-        if (time() - (int) $request->session()->get('auth.password_confirmed_at', 0) >= (int) config('auth.password_timeout', 10800)) {
+        if (Carbon::now()
+            ->getTimestamp() - (int) $request->session()->get('auth.password_confirmed_at', 0) >= (int) config('auth.password_timeout', 10800)) {
             return to_route('profile', ['tab' => 'security'])->with('warning', __('Please confirm your password first, then connect your Google account.'));
         }
 

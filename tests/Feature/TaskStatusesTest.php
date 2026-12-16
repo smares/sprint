@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskStatusesTest extends TestCase
+final class TaskStatusesTest extends TestCase
 {
     use RefreshDatabase;
 

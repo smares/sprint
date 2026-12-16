@@ -18,7 +18,7 @@ use Tests\TestCase;
  * Since Livewire 4.1, wire:model.blur, .change and .enter only update the value in the browser. Fields that save on
  * their own need .live as well, or nothing reaches the server until some other action sends a request.
  */
-class AutosaveFieldsTest extends TestCase
+final class AutosaveFieldsTest extends TestCase
 {
     use RefreshDatabase;
 

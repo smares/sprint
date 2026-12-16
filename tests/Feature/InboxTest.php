@@ -14,7 +14,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class InboxTest extends TestCase
+final class InboxTest extends TestCase
 {
     use RefreshDatabase;
 

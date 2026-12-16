@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class MarkdownMentionsTest extends TestCase
+final class MarkdownMentionsTest extends TestCase
 {
     use RefreshDatabase;
 

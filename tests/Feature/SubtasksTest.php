@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class SubtasksTest extends TestCase
+final class SubtasksTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -175,7 +175,7 @@ class SubtasksTest extends TestCase
         Livewire::test('pages::tasks.show', ['task' => $root])->call('delete');
 
         $this->assertDatabaseMissing('tasks', ['id' => $grandchild->id]);
-        $this->assertDatabaseCount('tasks', 0);
+        $this->assertDatabaseEmpty('tasks');
     }
 
     public function test_list_and_board_show_only_top_level_tasks_with_progress(): void

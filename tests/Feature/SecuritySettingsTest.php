@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -13,7 +14,7 @@ use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
-class SecuritySettingsTest extends TestCase
+final class SecuritySettingsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -29,7 +30,8 @@ class SecuritySettingsTest extends TestCase
 
     private function confirmed(): static
     {
-        return $this->withSession(['auth.password_confirmed_at' => time()]);
+        return $this->withSession(['auth.password_confirmed_at' => Carbon::now()
+            ->getTimestamp()]);
     }
 
     private function passkeyFor(User $user, string $name = 'Laptop'): Passkey
@@ -187,7 +189,8 @@ class SecuritySettingsTest extends TestCase
     {
         auth()->logout();
 
-        $this->postJson('/login', ['email' => $this->user->email, 'password' => 'geheim123'])->assertStatus(405);
+        $this->postJson('/login', ['email' => $this->user->email, 'password' => 'geheim123'])
+            ->assertMethodNotAllowed();
         $this->assertGuest();
         $this->assertFalse(app('router')->has('two-factor.login'));
         $this->assertFalse(app('router')->has('register'));

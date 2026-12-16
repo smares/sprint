@@ -12,7 +12,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class QuickAssignTest extends TestCase
+final class QuickAssignTest extends TestCase
 {
     use RefreshDatabase;
 

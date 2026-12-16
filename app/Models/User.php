@@ -11,7 +11,6 @@ use App\Notifications\VerifyNewEmail;
 use App\Services\LocaleService;
 use App\Services\PushService;
 use Carbon\CarbonInterface;
-use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -37,8 +36,12 @@ use SensitiveParameter;
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'interface'])]
 class User extends Authenticatable implements HasLocalePreference, PasskeyUser
 {
-    /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasPushSubscriptions, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasApiTokens;
+    use HasFactory;
+    use HasPushSubscriptions;
+    use Notifiable;
+    use PasskeyAuthenticatable;
+    use TwoFactorAuthenticatable;
 
     /** How often a change of the interface state is tried again when another request wrote the row meanwhile. */
     private const int INTERFACE_WRITE_ATTEMPTS = 10;
@@ -127,7 +130,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     public function markTaskNotificationsRead(int $taskId): int
     {
         // The text search only narrows the rows (the id may also stand inside another number); the exact check is made in PHP
-        $ids = $this->unreadNotifications()->where('data', 'like', '%"task_id":'.$taskId.'%')->get(['id', 'data'])
+        $ids = $this->unreadNotifications()->whereLike('data', '%"task_id":'.$taskId.'%')->get(['id', 'data'])
             ->filter(fn ($entry) => (int) ($entry->data['task_id'] ?? 0) === $taskId && ! str_ends_with((string) ($entry->data['kind'] ?? ''), '_many'))
             ->pluck('id');
 

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class DueReminderTest extends TestCase
+final class DueReminderTest extends TestCase
 {
     use RefreshDatabase;
 

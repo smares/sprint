@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class SsoSettingsPageTest extends TestCase
+final class SsoSettingsPageTest extends TestCase
 {
     use RefreshDatabase;
 

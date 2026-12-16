@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add-comment')]
-#[Description('Adds a comment to a task as the token owner. Mention people with @[Name](user:ID); mentioned people and the task\'s followers are notified.')]
+#[Description("Adds a comment to a task as the token owner. Mention people with @[Name](user:ID); mentioned people and the task's followers are notified.")]
 class AddComment extends SprintTool
 {
     public function schema(JsonSchema $schema): array

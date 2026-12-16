@@ -19,7 +19,8 @@ trait ConfirmsPassword
     #[Computed]
     public function confirmed(): bool
     {
-        return time() - (int) session('auth.password_confirmed_at', 0) < config('auth.password_timeout', 10800);
+        return \Carbon\Carbon::now()
+            ->getTimestamp() - (int) session('auth.password_confirmed_at', 0) < config('auth.password_timeout', 10800);
     }
 
     #[Computed]
@@ -45,7 +46,8 @@ trait ConfirmsPassword
         }
 
         RateLimiter::clear($throttleKey);
-        session(['auth.password_confirmed_at' => time()]);
+        session(['auth.password_confirmed_at' => \Carbon\Carbon::now()
+            ->getTimestamp()]);
         $this->reset('password');
         unset($this->confirmed, $this->confirmedUntil);
 

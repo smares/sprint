@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -238,14 +239,37 @@ final class GoogleSignInTest extends TestCase
         $this->assertSame(0, $user->socialAccounts()->count());
     }
 
-    public function test_google_replaces_the_code_of_the_authenticator_app(): void
+    public function test_after_google_the_code_from_the_app_is_still_asked_for(): void
     {
-        $user = User::factory()->create(['email' => 'anna@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+        $connected = User::factory()->create(['email' => 'anna@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+        SocialAccount::create(['user_id' => $connected->id, 'provider' => 'google', 'provider_id' => 'g-1', 'email' => 'anna@example.com']);
+        // Connected by the address alone, since the code still has to come
+        $byAddress = User::factory()->create(['email' => 'ben@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+
+        foreach ([[$connected, 'g-1'], [$byAddress, 'g-2']] as [$user, $id]) {
+            $this->flushSession();
+            $this->googleSays($user->email, $id);
+
+            $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('login.id', $user->id);
+            $this->assertGuest();
+            Livewire::test('pages::login')->assertSet('needsCode', true);
+        }
+
+        $this->assertTrue($byAddress->socialAccounts()->where('provider_id', 'g-2')->exists());
+    }
+
+    public function test_an_account_with_a_passkey_and_no_code_is_not_connected_by_its_address(): void
+    {
+        $user = User::factory()->create(['email' => 'anna@example.com']);
+        $passkey = new Passkey(['name' => 'Laptop', 'credential_id' => 'cred-anna', 'credential' => ['id' => 'x']]);
+        $passkey->user()->associate($user);
+        $passkey->save();
         $this->googleSays();
 
-        $this->get(route('auth.google.callback'))->assertRedirect(route('projects.index'));
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('warning');
 
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
+        $this->assertSame(0, SocialAccount::count());
     }
 
     public function test_stay_signed_in_carries_through_google_only_when_asked_for(): void

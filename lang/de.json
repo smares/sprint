@@ -394,7 +394,7 @@
     "Google account": "Google-Konto",
     "Google credentials missing": "Google-Zugangsdaten fehlen",
     "Google has not confirmed the email address of this account.": "Google hat die E-Mail-Adresse dieses Kontos nicht bestätigt.",
-    "Google replaces the second factor, so changing it needs your password.": "Google ersetzt den zweiten Faktor, deshalb brauchst du zum Ändern dein Passwort.",
+    "Google signs you in without your password, so changing it needs your password.": "Mit Google meldest du dich ohne Passwort an, deshalb brauchst du zum Ändern dein Passwort.",
     "Gray": "Grau",
     "Green": "Grün",
     "Has no author any more": "Hat keinen Autor mehr",

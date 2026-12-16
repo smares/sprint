@@ -9,8 +9,8 @@ use Livewire\Component;
 
 /**
  * The Google account of the signed-in person: connected (and can be disconnected) or not (and can be connected, if the
- * administrators have switched signing in with Google on). Google replaces the second factor, so connecting and disconnecting
- * need the password again, like the passkeys and the two-factor settings.
+ * administrators have switched signing in with Google on). Google signs in without the password (the code from an app is
+ * still asked for), so connecting and disconnecting need the password again, like the passkeys and the two-factor settings.
  */
 new class extends Component
 {
@@ -66,7 +66,7 @@ new class extends Component
                         <flux:button type="submit" size="sm" x-bind:disabled="@js(! $this->confirmed) && ! typed" wire:confirm="{{ __('Disconnect the Google account? You can connect it again here in the profile.') }}">{{ __('Disconnect') }}</flux:button>
                     </div>
                     @unless ($this->confirmed)
-                        <flux:input wire:model="password" x-on:input="typed = $event.target.value !== ''" x-on:change="typed = $event.target.value !== ''" type="password" :label="__('Current password')" :description="__('Google replaces the second factor, so changing it needs your password.')" autocomplete="current-password" />
+                        <flux:input wire:model="password" x-on:input="typed = $event.target.value !== ''" x-on:change="typed = $event.target.value !== ''" type="password" :label="__('Current password')" :description="__('Google signs you in without your password, so changing it needs your password.')" autocomplete="current-password" />
                         <flux:text size="sm">{{ __('Signed up with Google and no password yet?') }} <flux:link :href="route('password.request')" variant="ghost" wire:navigate>{{ __('Set one with “Forgot password”.') }}</flux:link></flux:text>
                     @endunless
                     @if ($this->confirmed)
@@ -76,7 +76,7 @@ new class extends Component
             @else
                 <form wire:submit="connect" class="space-y-3" x-data="{ typed: false }" x-init="$nextTick(() => typed = ($el.querySelector('input[type=password]')?.value ?? '') !== '')">
                     @unless ($this->confirmed)
-                        <flux:input wire:model="password" x-on:input="typed = $event.target.value !== ''" x-on:change="typed = $event.target.value !== ''" type="password" :label="__('Current password')" :description="__('Google replaces the second factor, so changing it needs your password.')" autocomplete="current-password" />
+                        <flux:input wire:model="password" x-on:input="typed = $event.target.value !== ''" x-on:change="typed = $event.target.value !== ''" type="password" :label="__('Current password')" :description="__('Google signs you in without your password, so changing it needs your password.')" autocomplete="current-password" />
                         <flux:text size="sm">{{ __('Signed up with Google and no password yet?') }} <flux:link :href="route('password.request')" variant="ghost" wire:navigate>{{ __('Set one with “Forgot password”.') }}</flux:link></flux:text>
                     @endunless
                     <flux:button type="submit" icon="link" x-bind:disabled="@js(! $this->confirmed) && ! typed">{{ __('Connect Google account') }}</flux:button>

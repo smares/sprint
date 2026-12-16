@@ -32,6 +32,9 @@ class GoogleAuthController extends Controller
     /** Whether the sign-in is to be remembered ("Stay signed in"). */
     private const string REMEMBER_SESSION_KEY = 'sso.remember';
 
+    /** As long as the code may come after Google as after the password (pages/⚡login). */
+    private const int CHALLENGE_MINUTES = 5;
+
     public function __construct(private readonly SsoSettings $sso) {}
 
     /**
@@ -133,7 +136,8 @@ class GoogleAuthController extends Controller
 
         if ($user === null) {
             // The address alone connects an account only when Google is the one who knows who owns it; anybody else can ask
-            // for a confirmation of an address at a domain Google does not manage. Those people connect in their profile.
+            // for a confirmation of an address at a domain Google does not manage. Those people connect in their profile,
+            // and so does anybody with a passkey but no code from an app: there is no second factor to ask for after Google.
             $matches = User::whereRaw('lower(email) = ?', [$email])->limit(2)->get();
 
             if ($matches->count() > 1) {
@@ -142,7 +146,7 @@ class GoogleAuthController extends Controller
 
             $user = $matches->first();
 
-            if ($user !== null && (! $this->sso->isAuthoritativeFor($email, $google->user['hd'] ?? null) || $user->socialAccounts()->where('provider', SocialAccount::GOOGLE)->exists())) {
+            if ($user !== null && (! $this->sso->isAuthoritativeFor($email, $google->user['hd'] ?? null) || $user->socialAccounts()->where('provider', SocialAccount::GOOGLE)->exists() || ($user->hasPasskeysEnabled() && ! $user->hasEnabledTwoFactorAuthentication()))) {
                 return $this->failed(null, __('Please sign in with your password and connect your Google account in the profile.'));
             }
         }
@@ -165,6 +169,18 @@ class GoogleAuthController extends Controller
 
         if ($registered) {
             Notification::send(User::active()->where('is_admin', true)->get(), new AccountRegisteredWithGoogle($user));
+        }
+
+        // Google stands for the password, not for the second factor: whoever set up a code from an app is asked for it
+        // as after the password (the login page picks the challenge up from the session, see pages/⚡login)
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => $remember,
+                'login.expires' => now()->addMinutes(self::CHALLENGE_MINUTES)->timestamp,
+            ]);
+
+            return to_route('login');
         }
 
         Auth::login($user, $remember);

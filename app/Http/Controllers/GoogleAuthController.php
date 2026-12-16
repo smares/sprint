@@ -259,7 +259,10 @@ class GoogleAuthController extends Controller
     {
         $provider = Socialite::driver('google');
 
-        return $provider instanceof AbstractProvider ? $provider : throw new LogicException('The Google provider is an OAuth 2 provider.');
+        throw_unless($provider instanceof AbstractProvider, LogicException::class, 'The Google provider is an OAuth 2 provider.');
+
+        // PKCE: the code Google sends back is of no use without the secret this browser's session keeps
+        return $provider->enablePKCE();
     }
 
     private function failed(?int $linkingId, string $message): RedirectResponse

@@ -152,7 +152,7 @@ final class McpAttachmentsTest extends TestCase
             $this->withToken($token)->postJson('/mcp', [
                 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
                 'params' => ['name' => 'add-attachment', 'arguments' => (object) (['task_id' => $this->task->id] + $arguments)],
-            ], ['Accept' => 'application/json, text/event-stream'])->assertSee('read-only');
+            ], ['Accept' => 'application/json, text/event-stream'])->assertSee('Tool [add-attachment] not found.');
         }
     }
 

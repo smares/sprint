@@ -9,11 +9,21 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('add-comment')]
 #[Description("Adds a comment to a task as the token owner. Mention people with @[Name](user:ID); mentioned people and the task's followers are notified.")]
+#[IsDestructive(false)]
 class AddComment extends SprintTool
 {
+    /**
+     * Not offered to a read-only token at all, rather than refused when called.
+     */
+    public function shouldRegister(Request $request): bool
+    {
+        return $this->mayWrite($request->user());
+    }
+
     public function schema(JsonSchema $schema): array
     {
         return [

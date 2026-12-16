@@ -107,9 +107,13 @@ final class McpServerTest extends TestCase
         $task = Task::factory()->for($this->project)->create();
 
         $this->http($token, 'list-tasks')->assertOk()->assertSee($task->title);
-        $this->http($token, 'create-task', ['project_id' => $this->project->id, 'title' => 'Nein'])->assertSee('read-only');
-        $this->http($token, 'update-task', ['task_id' => $task->id, 'title' => 'Nein'])->assertSee('read-only');
-        $this->http($token, 'add-comment', ['task_id' => $task->id, 'body' => 'Nein'])->assertSee('read-only');
+
+        // The tools that write are not offered to such a token at all
+        $this->withToken($token)->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Accept' => 'application/json, text/event-stream'])
+            ->assertOk()->assertSee(['list-projects', 'list-tasks', 'get-task'])->assertDontSee(['create-task', 'update-task', 'add-comment', 'add-attachment']);
+        $this->http($token, 'create-task', ['project_id' => $this->project->id, 'title' => 'Nein'])->assertSee('Tool [create-task] not found.');
+        $this->http($token, 'update-task', ['task_id' => $task->id, 'title' => 'Nein'])->assertSee('Tool [update-task] not found.');
+        $this->http($token, 'add-comment', ['task_id' => $task->id, 'body' => 'Nein'])->assertSee('Tool [add-comment] not found.');
 
         $this->assertSame(1, Task::count());
         $this->assertSame(0, Comment::count());

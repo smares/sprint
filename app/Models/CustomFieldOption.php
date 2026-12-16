@@ -40,6 +40,7 @@ class CustomFieldOption extends Model
      */
     protected function positionSiblings(): Builder
     {
+        // query(), not a static call: it keeps the builder typed to this very class (Builder<static>)
         return static::query()->where('custom_field_id', $this->custom_field_id);
     }
 }

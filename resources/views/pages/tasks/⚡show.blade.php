@@ -179,6 +179,30 @@ new class extends Component
         }
     }
 
+    /**
+     * Typing in the search of a task picker sends only the island with its choices, not the whole task again (as loadPicker).
+     */
+    public function updatedParentSearch(): void
+    {
+        $this->renderOnlyIsland('parent-choices');
+    }
+
+    public function updatedBlockerSearch(): void
+    {
+        $this->renderOnlyIsland('blocker-choices');
+    }
+
+    public function updatedBlockingSearch(): void
+    {
+        $this->renderOnlyIsland('blocking-choices');
+    }
+
+    private function renderOnlyIsland(string $island): void
+    {
+        $this->skipRender();
+        $this->renderIsland($island);
+    }
+
     private function pickerLoaded(string $picker): bool
     {
         return in_array($picker, $this->loadedPickers, true);
@@ -1480,7 +1504,7 @@ new class extends Component
 
             <x-task-field :label="__('Recurrence')" icon="arrow-path">
                 <div class="flex flex-wrap items-center gap-2">
-                    <flux:select size="sm" variant="listbox" wire:model.live="repeatUnit" placeholder="{{ __('Never') }}" class="!w-36">
+                    <flux:select size="sm" variant="listbox" wire:model.live="repeatUnit" placeholder="{{ __('Never') }}" class="w-36!">
                         <x-slot name="trigger"><flux:select.button size="sm" :aria-label="__('Repeat')" :invalid="$errors->has('repeatUnit')" /></x-slot>
                         <flux:select.option value="">{{ __('Never') }}</flux:select.option>
                         @foreach (\App\Enums\RepeatUnit::cases() as $unit)
@@ -1488,8 +1512,8 @@ new class extends Component
                         @endforeach
                     </flux:select>
                     @if ($repeatUnit !== '')
-                        <flux:input size="sm" wire:model="repeatInterval" type="number" min="1" max="365" :aria-label="__('Every')" :placeholder="__('Every')" class="!w-20" />
-                        <flux:select size="sm" variant="listbox" wire:model="repeatMode" class="!w-44">
+                        <flux:input size="sm" wire:model="repeatInterval" type="number" min="1" max="365" :aria-label="__('Every')" :placeholder="__('Every')" class="w-20!" />
+                        <flux:select size="sm" variant="listbox" wire:model="repeatMode" class="w-44!">
                             <x-slot name="trigger"><flux:select.button size="sm" :aria-label="__('Calculated')" :invalid="$errors->has('repeatMode')" /></x-slot>
                             @foreach (\App\Enums\RepeatMode::cases() as $mode)
                                 <flux:select.option value="{{ $mode->value }}">{{ $mode->label() }}</flux:select.option>

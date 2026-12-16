@@ -591,7 +591,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     {
         return $this->is_admin
             && $this->isActive()
-            && ! self::query()->active()->where('is_admin', true)->whereKeyNot($this->getKey())->exists();
+            && ! self::active()->where('is_admin', true)->whereKeyNot($this->getKey())->exists();
     }
 
     /**

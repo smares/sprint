@@ -6,6 +6,7 @@ use App\Mcp\ToolFailure;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
@@ -34,6 +35,14 @@ abstract class SprintTool extends Tool
 
     abstract protected function perform(Request $request, User $user): Response;
 
+    /**
+     * Whether whoever calls may write: a token needs the "write" ability (a session in the app, as in the tests, may).
+     */
+    protected function mayWrite(?Authenticatable $user): bool
+    {
+        return ! $user instanceof User || $user->currentAccessToken() === null || $user->tokenCan('write');
+    }
+
     protected function visibleProject(User $user, int $projectId): Project
     {
         return Project::visibleTo($user)->find($projectId)
@@ -55,9 +64,7 @@ abstract class SprintTool extends Tool
      */
     protected function requireEdit(User $user, Project $project): void
     {
-        $token = $user->currentAccessToken();
-
-        throw_if($token !== null && ! $user->tokenCan('write'), ToolFailure::class, 'This token is read-only.');
+        throw_unless($this->mayWrite($user), ToolFailure::class, 'This token is read-only.');
 
         if (! Gate::forUser($user)->allows('edit', $project)) {
             throw new ToolFailure($project->archived_at !== null

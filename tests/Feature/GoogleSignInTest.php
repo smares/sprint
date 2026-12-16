@@ -50,6 +50,7 @@ final class GoogleSignInTest extends TestCase
         // The mock of the manager is made once; calling this again only changes who comes back
         if (! $this->googleProvider instanceof GoogleProvider) {
             $this->googleProvider = Mockery::mock(GoogleProvider::class);
+            $this->googleProvider->shouldReceive('enablePKCE')->andReturnSelf();
             $this->googleProvider->shouldReceive('user')->andReturnUsing(fn () => $this->googleUser);
             $this->googleProvider->shouldReceive('with')->andReturnSelf();
             $this->googleProvider->shouldReceive('redirect')->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
@@ -80,6 +81,7 @@ final class GoogleSignInTest extends TestCase
     public function test_an_address_typed_on_the_login_page_is_handed_to_google_as_a_hint(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'anna@example.com', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -90,6 +92,7 @@ final class GoogleSignInTest extends TestCase
     public function test_the_way_to_google_asks_for_the_account_and_hints_the_only_domain(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['prompt' => 'select_account', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -287,6 +290,15 @@ final class GoogleSignInTest extends TestCase
         $this->get(route('auth.google.callback'))->assertRedirect(route('projects.index'))->assertCookieMissing(Auth::guard()->getRecallerName());
     }
 
+    public function test_the_way_to_google_uses_pkce(): void
+    {
+        $location = $this->get(route('auth.google.redirect'))->assertRedirect()->headers->get('Location');
+
+        parse_str((string) parse_url((string) $location, PHP_URL_QUERY), $query);
+        $this->assertSame('S256', $query['code_challenge_method'] ?? null);
+        $this->assertNotEmpty($query['code_challenge'] ?? null);
+    }
+
     public function test_connecting_starts_only_from_the_profile_not_from_a_link_elsewhere(): void
     {
         $this->actingAs(User::factory()->create())
@@ -301,6 +313,7 @@ final class GoogleSignInTest extends TestCase
     {
         $user = User::factory()->create(['email' => 'Anna@Example.com']);
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'anna@example.com', 'hl' => app()->getLocale()])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -311,6 +324,7 @@ final class GoogleSignInTest extends TestCase
     public function test_the_domain_hint_gives_way_to_an_address_of_another_domain(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'foo@gmail.com', 'hl' => app()->getLocale()])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -321,6 +335,7 @@ final class GoogleSignInTest extends TestCase
     public function test_odd_values_in_the_way_to_google_do_not_break_it(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['prompt' => 'select_account', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -362,6 +377,7 @@ final class GoogleSignInTest extends TestCase
     public function test_a_failed_return_from_google_leads_back_to_the_login_page(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('user')->andThrow(new InvalidStateException);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 

@@ -75,7 +75,7 @@ trait HasPosition
             $was = $current[$id] ?? null;
 
             if ($was === null || (int) $was !== $index) {
-                static::query()->whereKey($id)->update(['position' => $index]);
+                static::whereKey($id)->update(['position' => $index]);
             }
         }
     }

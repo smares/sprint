@@ -17,6 +17,14 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 #[IsIdempotent]
 class UpdateTask extends WriteTaskTool
 {
+    /**
+     * Not offered to a read-only token at all, rather than refused when called.
+     */
+    public function shouldRegister(Request $request): bool
+    {
+        return $this->mayWrite($request->user());
+    }
+
     public function schema(JsonSchema $schema): array
     {
         return [

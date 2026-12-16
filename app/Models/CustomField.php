@@ -156,6 +156,7 @@ class CustomField extends Model
      */
     protected function positionSiblings(): Builder
     {
+        // query(), not a static call: it keeps the builder typed to this very class (Builder<static>)
         return static::query()->where('project_id', $this->project_id);
     }
 }

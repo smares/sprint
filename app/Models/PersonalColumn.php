@@ -77,6 +77,7 @@ class PersonalColumn extends Model
      */
     protected function positionSiblings(): Builder
     {
+        // query(), not a static call: it keeps the builder typed to this very class (Builder<static>)
         return static::query()->where('user_id', $this->user_id);
     }
 }

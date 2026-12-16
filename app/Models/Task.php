@@ -1105,8 +1105,7 @@ class Task extends Model
             $level = collect();
 
             foreach (array_chunk($frontier, 500) as $parentIds) {
-                $level = $level->concat(self::query()
-                    ->whereIn('parent_id', $parentIds)
+                $level = $level->concat(self::whereIn('parent_id', $parentIds)
                     ->withoutSections()
                     ->get(['id', 'parent_id', 'completed_at']));
             }
@@ -1418,6 +1417,7 @@ class Task extends Model
      */
     protected function positionSiblings(): Builder
     {
+        // query(), not a static call: it keeps the builder typed to this very class (Builder<static>)
         return static::query()->where('project_id', $this->project_id)->where('parent_id', $this->parent_id);
     }
 }

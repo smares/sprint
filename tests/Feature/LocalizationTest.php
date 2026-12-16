@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class LocalizationTest extends TestCase
+final class LocalizationTest extends TestCase
 {
     use RefreshDatabase;
 

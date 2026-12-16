@@ -179,6 +179,30 @@ new class extends Component
         }
     }
 
+    /**
+     * Typing in the search of a task picker sends only the island with its choices, not the whole task again (as loadPicker).
+     */
+    public function updatedParentSearch(): void
+    {
+        $this->renderOnlyIsland('parent-choices');
+    }
+
+    public function updatedBlockerSearch(): void
+    {
+        $this->renderOnlyIsland('blocker-choices');
+    }
+
+    public function updatedBlockingSearch(): void
+    {
+        $this->renderOnlyIsland('blocking-choices');
+    }
+
+    private function renderOnlyIsland(string $island): void
+    {
+        $this->skipRender();
+        $this->renderIsland($island);
+    }
+
     private function pickerLoaded(string $picker): bool
     {
         return in_array($picker, $this->loadedPickers, true);
@@ -243,11 +267,11 @@ new class extends Component
      */
     private function storedStateRulesChange(AutomationTrigger $trigger): ?array
     {
-        if (! Automation::query()->enabled()->where('project_id', $this->task->project_id)->where('trigger', $trigger)->exists()) {
+        if (! Automation::enabled()->where('project_id', $this->task->project_id)->where('trigger', $trigger)->exists()) {
             return null;
         }
 
-        $task = Task::query()->with(['tags:id', 'collaborators:id', 'fieldValues'])->findOrFail($this->task->getKey());
+        $task = Task::with(['tags:id', 'collaborators:id', 'fieldValues'])->findOrFail($this->task->getKey());
 
         return [
             'status' => $task->status_id,
@@ -768,7 +792,8 @@ new class extends Component
             return;
         }
 
-        $this->task->project->tasks()->whereKey($sectionId)->update(['title' => $title]);
+        // Through the model, so that the others looking at the project see it (RealtimeService) and the search knows it
+        $this->task->project->tasks()->findOrFail($sectionId)->update(['title' => $title]);
         $this->resetSubtaskCaches();
         $this->confirmSaved();
     }
@@ -779,7 +804,7 @@ new class extends Component
 
         abort_unless(in_array($sectionId, $this->sectionIds, true) && in_array($sectionId, $this->descendantIds, true), 404);
 
-        $this->task->project->tasks()->whereKey($sectionId)->delete();
+        $this->task->project->tasks()->findOrFail($sectionId)->delete();
         unset($this->sectionTitles[$sectionId]);
         $this->resetSubtaskCaches();
     }
@@ -916,11 +941,11 @@ new class extends Component
             'statusId' => ['required', Rule::in($this->task->project->statuses->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'assigneeId' => ['nullable', Rule::in($this->users->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'dueDate' => ['nullable', 'date'],
-            'startDate' => ['nullable', 'date', 'before_or_equal:dueDate'],
+            'startDate' => ['nullable', 'date', Rule::when($this->dueDate !== '', 'before_or_equal:dueDate')],
             'repeatUnit' => ['nullable', Rule::enum(RepeatUnit::class)],
             'repeatInterval' => ['required', 'integer', 'min:1', 'max:365'],
             'repeatMode' => ['required', Rule::enum(RepeatMode::class)],
-            'repeatUntil' => ['nullable', 'date', 'after_or_equal:dueDate'],
+            'repeatUntil' => ['nullable', 'date', Rule::when($this->repeatUnit !== '' && $this->dueDate !== '', 'after_or_equal:dueDate')],
             ...$this->fieldRules(),
             'tagIds' => ['array'],
             'tagIds.*' => ['integer', Rule::exists('tags', 'id')->where('project_id', $this->task->project_id)],
@@ -962,68 +987,71 @@ new class extends Component
             ]);
         }
 
-        $dependencyChanges = DB::transaction(function () use ($validated) {
-            $blockers = $this->task->blockers()->sync($validated['blockerIds']);
-            $blocking = $this->task->blocking()->sync($validated['blockingIds']);
+        // All of it or nothing: a failure halfway would leave the dependencies saved and the rest not
+        DB::transaction(function () use ($validated): void {
+            $dependencyChanges = DB::transaction(function () use ($validated) {
+                $blockers = $this->task->blockers()->sync($validated['blockerIds']);
+                $blocking = $this->task->blocking()->sync($validated['blockingIds']);
 
-            if ($this->task->hasDependencyCycle()) {
-                throw ValidationException::withMessages([
-                    'blockingIds' => __('These dependencies would form a cycle.'),
-                ]);
-            }
+                if ($this->task->hasDependencyCycle()) {
+                    throw ValidationException::withMessages([
+                        'blockingIds' => __('These dependencies would form a cycle.'),
+                    ]);
+                }
 
-            return ['blockers' => $blockers, 'blocking' => $blocking];
+                return ['blockers' => $blockers, 'blocking' => $blocking];
+            });
+
+            // What the form changed is measured against what was stored before saving: an automation that fires during the
+            // save may add tags or set fields, and those must not be undone by the form's unchanged values
+            $tagsBefore = $this->task->tags()->pluck('tags.id')->all();
+            $fieldsBefore = $this->storedFieldValues();
+
+            $parentChanged = ($validated['parentId'] ?: null) !== $this->task->parent_id;
+            $previousAssigneeId = $this->task->assignee_id === null ? null : (int) $this->task->assignee_id;
+            $collaboratorsBefore = $this->storedCollaboratorIds();
+
+            // Before the change is saved, so that what a rule does about it reaches the person who had the task too
+            $this->task->keepPreviousAssigneeAsCollaborator($previousAssigneeId, ($validated['assigneeId'] ?: null) === null ? null : (int) $validated['assigneeId']);
+
+            $this->task->update([
+                'title' => trim((string) preg_replace('/\s*\R\s*/u', ' ', $validated['title'])),
+                'description' => $validated['description'] ?: null,
+                'status_id' => $validated['statusId'],
+                'parent_id' => $validated['parentId'] ?: null,
+                'position' => $parentChanged
+                    ? Task::nextPositionIn($this->task->project->tasks()->where('parent_id', $validated['parentId'] ?: null))
+                    : $this->task->position,
+                'assignee_id' => $validated['assigneeId'] ?: null,
+                'due_date' => $validated['dueDate'] ?: null,
+                'start_date' => $validated['startDate'] ?: null,
+                'repeat_unit' => $validated['repeatUnit'] ?: null,
+                'repeat_interval' => (int) $validated['repeatInterval'],
+                'repeat_mode' => $validated['repeatMode'],
+                'repeat_until' => ($validated['repeatUnit'] ?: null) ? ($validated['repeatUntil'] ?: null) : null,
+            ]);
+
+            $this->saveFieldValues($validated['fieldValues'] ?? [], $fieldsBefore);
+
+            $tagChanges = $this->task->tags()->sync($this->tagsToKeep(
+                $tagsBefore,
+                array_map(intval(...), $validated['tagIds']),
+                $this->task->tags()->pluck('tags.id')->all(),
+            ));
+            // Whoever joined while saving (the person who handed the task over, or somebody a rule added) is not undone by the form's list, which
+            // was read before; and the assignee is whoever has the task now, which a rule may have changed
+            $assigneeNow = (string) Task::whereKey($this->task->getKey())->value('assignee_id');
+            $joinedWhileSaving = array_diff($this->storedCollaboratorIds(), $collaboratorsBefore);
+            $collaboratorChanges = $this->task->collaborators()->sync(
+                collect($validated['collaboratorIds'])->merge($joinedWhileSaving)->unique()->diff([$assigneeNow])->values()->all()
+            );
+
+            $names = fn (string $model, string $column) => fn (array $ids) => $model::whereIn('id', $ids)->orderBy($column)->pluck($column)->all();
+            $this->task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $tagChanges, $names(Tag::class, 'name'));
+            $this->task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $collaboratorChanges, $names(User::class, 'name'));
+            $this->task->logSyncChanges(ActivityType::BlockersAdded, ActivityType::BlockersRemoved, $dependencyChanges['blockers'], $names(Task::class, 'title'));
+            $this->task->logSyncChanges(ActivityType::BlockingAdded, ActivityType::BlockingRemoved, $dependencyChanges['blocking'], $names(Task::class, 'title'));
         });
-
-        // What the form changed is measured against what was stored before saving: an automation that fires during the
-        // save may add tags or set fields, and those must not be undone by the form's unchanged values
-        $tagsBefore = $this->task->tags()->pluck('tags.id')->all();
-        $fieldsBefore = $this->storedFieldValues();
-
-        $parentChanged = ($validated['parentId'] ?: null) !== $this->task->parent_id;
-        $previousAssigneeId = $this->task->assignee_id === null ? null : (int) $this->task->assignee_id;
-        $collaboratorsBefore = $this->storedCollaboratorIds();
-
-        // Before the change is saved, so that what a rule does about it reaches the person who had the task too
-        $this->task->keepPreviousAssigneeAsCollaborator($previousAssigneeId, ($validated['assigneeId'] ?: null) === null ? null : (int) $validated['assigneeId']);
-
-        $this->task->update([
-            'title' => trim((string) preg_replace('/\s*\R\s*/u', ' ', $validated['title'])),
-            'description' => $validated['description'] ?: null,
-            'status_id' => $validated['statusId'],
-            'parent_id' => $validated['parentId'] ?: null,
-            'position' => $parentChanged
-                ? Task::nextPositionIn($this->task->project->tasks()->where('parent_id', $validated['parentId'] ?: null))
-                : $this->task->position,
-            'assignee_id' => $validated['assigneeId'] ?: null,
-            'due_date' => $validated['dueDate'] ?: null,
-            'start_date' => $validated['startDate'] ?: null,
-            'repeat_unit' => $validated['repeatUnit'] ?: null,
-            'repeat_interval' => (int) $validated['repeatInterval'],
-            'repeat_mode' => $validated['repeatMode'],
-            'repeat_until' => ($validated['repeatUnit'] ?: null) ? ($validated['repeatUntil'] ?: null) : null,
-        ]);
-
-        $this->saveFieldValues($validated['fieldValues'] ?? [], $fieldsBefore);
-
-        $tagChanges = $this->task->tags()->sync($this->tagsToKeep(
-            $tagsBefore,
-            array_map(intval(...), $validated['tagIds']),
-            $this->task->tags()->pluck('tags.id')->all(),
-        ));
-        // Whoever joined while saving (the person who handed the task over, or somebody a rule added) is not undone by the form's list, which
-        // was read before; and the assignee is whoever has the task now, which a rule may have changed
-        $assigneeNow = (string) Task::query()->whereKey($this->task->getKey())->value('assignee_id');
-        $joinedWhileSaving = array_diff($this->storedCollaboratorIds(), $collaboratorsBefore);
-        $collaboratorChanges = $this->task->collaborators()->sync(
-            collect($validated['collaboratorIds'])->merge($joinedWhileSaving)->unique()->diff([$assigneeNow])->values()->all()
-        );
-
-        $names = fn (string $model, string $column) => fn (array $ids) => $model::whereIn('id', $ids)->orderBy($column)->pluck($column)->all();
-        $this->task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $tagChanges, $names(Tag::class, 'name'));
-        $this->task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $collaboratorChanges, $names(User::class, 'name'));
-        $this->task->logSyncChanges(ActivityType::BlockersAdded, ActivityType::BlockersRemoved, $dependencyChanges['blockers'], $names(Task::class, 'title'));
-        $this->task->logSyncChanges(ActivityType::BlockingAdded, ActivityType::BlockingRemoved, $dependencyChanges['blocking'], $names(Task::class, 'title'));
         $this->showChangesByAutomations();
         $this->forgetComments();
 
@@ -1476,7 +1504,7 @@ new class extends Component
 
             <x-task-field :label="__('Recurrence')" icon="arrow-path">
                 <div class="flex flex-wrap items-center gap-2">
-                    <flux:select size="sm" variant="listbox" wire:model.live="repeatUnit" placeholder="{{ __('Never') }}" class="!w-36">
+                    <flux:select size="sm" variant="listbox" wire:model.live="repeatUnit" placeholder="{{ __('Never') }}" class="w-36!">
                         <x-slot name="trigger"><flux:select.button size="sm" :aria-label="__('Repeat')" :invalid="$errors->has('repeatUnit')" /></x-slot>
                         <flux:select.option value="">{{ __('Never') }}</flux:select.option>
                         @foreach (\App\Enums\RepeatUnit::cases() as $unit)
@@ -1484,8 +1512,8 @@ new class extends Component
                         @endforeach
                     </flux:select>
                     @if ($repeatUnit !== '')
-                        <flux:input size="sm" wire:model="repeatInterval" type="number" min="1" max="365" :aria-label="__('Every')" :placeholder="__('Every')" class="!w-20" />
-                        <flux:select size="sm" variant="listbox" wire:model="repeatMode" class="!w-44">
+                        <flux:input size="sm" wire:model="repeatInterval" type="number" min="1" max="365" :aria-label="__('Every')" :placeholder="__('Every')" class="w-20!" />
+                        <flux:select size="sm" variant="listbox" wire:model="repeatMode" class="w-44!">
                             <x-slot name="trigger"><flux:select.button size="sm" :aria-label="__('Calculated')" :invalid="$errors->has('repeatMode')" /></x-slot>
                             @foreach (\App\Enums\RepeatMode::cases() as $mode)
                                 <flux:select.option value="{{ $mode->value }}">{{ $mode->label() }}</flux:select.option>

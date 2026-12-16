@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
-class MarkdownTest extends TestCase
+final class MarkdownTest extends TestCase
 {
     use RefreshDatabase;
 

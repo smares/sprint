@@ -8,7 +8,7 @@ use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AuthTest extends TestCase
+final class AuthTest extends TestCase
 {
     use RefreshDatabase;
 

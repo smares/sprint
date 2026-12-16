@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CalendarDragDropTest extends TestCase
+final class CalendarDragDropTest extends TestCase
 {
     use RefreshDatabase;
 

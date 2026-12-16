@@ -12,7 +12,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class DefaultViewsTest extends TestCase
+final class DefaultViewsTest extends TestCase
 {
     use RefreshDatabase;
 

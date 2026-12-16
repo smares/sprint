@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Services\DateService;
 use PHPUnit\Framework\TestCase;
 
-class DateServiceTest extends TestCase
+final class DateServiceTest extends TestCase
 {
     public function test_only_real_dates_in_iso_format_are_read(): void
     {

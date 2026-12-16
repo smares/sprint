@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class LayoutAccessibilityTest extends TestCase
+final class LayoutAccessibilityTest extends TestCase
 {
     use RefreshDatabase;
 

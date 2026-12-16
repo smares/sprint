@@ -12,7 +12,7 @@ use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskPanelTest extends TestCase
+final class TaskPanelTest extends TestCase
 {
     use RefreshDatabase;
 

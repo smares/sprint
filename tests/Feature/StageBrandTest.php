@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-class StageBrandTest extends TestCase
+final class StageBrandTest extends TestCase
 {
     private function css(): string
     {

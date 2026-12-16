@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AccountCreatedMailTest extends TestCase
+final class AccountCreatedMailTest extends TestCase
 {
     use RefreshDatabase;
 

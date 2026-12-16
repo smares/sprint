@@ -57,15 +57,20 @@ Route::controller(ProgressiveWebAppController::class)->group(function () {
 Route::livewire('/login', 'pages::login')->name('login')->middleware('guest');
 
 // Sign in with Google: only found while administrators have switched it on (the controller answers 404 otherwise)
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware(['guest', 'throttle:20,1'])->name('auth.google.redirect');
-Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware(['guest', 'throttle:30,1'])->name('auth.google.redirect');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:30,1')->name('auth.google.callback');
 Route::livewire('/forgot-password', 'pages::forgot-password')->name('password.request')->middleware('guest');
 Route::livewire('/reset-password/{token}', 'pages::reset-password')->name('password.reset')->middleware('guest');
 
-Route::middleware(['guest', 'throttle:6,1'])->group(function () {
+// Counted per address: a sign-in takes two requests (options, then the passkey), and an office shares one address
+Route::middleware(['guest', 'throttle:12,1'])->group(function () {
     Route::get('/passkeys/login/options', [PasskeyLoginController::class, 'index'])->name('passkey.login-options');
     Route::post('/passkeys/login', [PasskeyLoginController::class, 'store'])->name('passkey.login');
 });
+
+// Where the password.confirm middleware sends a browser whose confirmation ran out (requests that want JSON get 423):
+// Fortify's own routes are off, and the password is confirmed on the security tab of the profile
+Route::get('/user/confirm-password', fn () => to_route('profile', ['tab' => 'security']))->middleware('auth')->name('password.confirm');
 
 Route::middleware(['auth', 'password.confirm', 'throttle:6,1'])->group(function () {
     Route::get('/user/passkeys/options', [PasskeyRegistrationController::class, 'index'])->name('passkey.registration-options');

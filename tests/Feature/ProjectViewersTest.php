@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class ProjectViewersTest extends TestCase
+final class ProjectViewersTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -23,7 +23,7 @@ use Tests\TestCase;
  * Opening the task flyout stays light: the lists of the pickers and the people for @ are sent when they are used, and
  * the flyout asks the database for little.
  */
-class TaskFlyoutWeightTest extends TestCase
+final class TaskFlyoutWeightTest extends TestCase
 {
     use RefreshDatabase;
 

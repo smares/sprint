@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class ColorTest extends TestCase
+final class ColorTest extends TestCase
 {
     use RefreshDatabase;
 

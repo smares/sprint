@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class DoneOnTaskPageTest extends TestCase
+final class DoneOnTaskPageTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class AmbientBackgroundTest extends TestCase
+final class AmbientBackgroundTest extends TestCase
 {
     use RefreshDatabase;
 

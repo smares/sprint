@@ -47,12 +47,12 @@ new class extends Component
 
     public function hydrate(): void
     {
-        Gate::authorize('manage', $this->project);
+        Gate::authorize('configure', $this->project);
     }
 
     public function mount(): void
     {
-        Gate::authorize('manage', $this->project);
+        Gate::authorize('configure', $this->project);
     }
 
     /**

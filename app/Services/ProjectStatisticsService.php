@@ -84,14 +84,13 @@ class ProjectStatisticsService
     {
         $backlog = $project->defaultStatus()->id;
 
-        $open = Task::query()->whereBelongsTo($project)->open()->withoutSections()->where('status_id', '!=', $backlog)
-            ->addSelect(['status_changed_at' => TaskActivity::query()
-                ->selectRaw('max(created_at)')
+        $open = Task::whereBelongsTo($project)->open()->withoutSections()->where('status_id', '!=', $backlog)
+            ->addSelect(['status_changed_at' => TaskActivity::selectRaw('max(created_at)')
                 ->whereColumn('task_id', 'tasks.id')
                 ->where('type', ActivityType::StatusChanged),
             ]);
 
-        return Task::query()->fromSub($open, 'tasks')
+        return Task::fromSub($open, 'tasks')
             ->orderByRaw('coalesce(status_changed_at, created_at)')
             ->orderBy('id')
             ->limit($limit)

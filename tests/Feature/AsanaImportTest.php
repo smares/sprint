@@ -28,7 +28,7 @@ use Tests\TestCase;
  * Asana's API is answered from a small workspace: two projects, a task that lies in both, a subtask, dependencies,
  * comments, an attachment and people of whom one has no account here.
  */
-class AsanaImportTest extends TestCase
+final class AsanaImportTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -634,7 +634,7 @@ class AsanaImportTest extends TestCase
 
     public function test_an_answer_that_is_not_json_does_not_pass_for_an_empty_list(): void
     {
-        Http::fake(['*' => Http::response('<html>Please log in to the Wi-Fi</html>', 200)]);
+        Http::fake(['app.asana.com/*' => Http::response('<html>Please log in to the Wi-Fi</html>', 200)]);
 
         $this->expectException(AsanaException::class);
         $this->expectExceptionMessage('not JSON');
@@ -707,7 +707,7 @@ class AsanaImportTest extends TestCase
 
     public function test_redirects_of_the_client_stay_on_https(): void
     {
-        Http::fake(['*' => Http::response(['data' => []])]);
+        Http::fake(['app.asana.com/*' => Http::response(['data' => []])]);
 
         (new AsanaClient('t'))->get('workspaces');
 

@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskActivityTest extends TestCase
+final class TaskActivityTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -277,6 +277,6 @@ class TaskActivityTest extends TestCase
 
         $task->delete();
 
-        $this->assertDatabaseCount('task_activities', 0);
+        $this->assertDatabaseEmpty('task_activities');
     }
 }

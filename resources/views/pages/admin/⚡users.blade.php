@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\ConfirmsAutosave;
+use App\Concerns\ConfirmsPassword;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Services\LocaleService;
@@ -17,11 +18,15 @@ new class extends Component
 {
     use ConfirmsAutosave;
 
+    /** Making administrators, new passwords and second factors, deactivating: each could take over an account */
+    use ConfirmsPassword;
+
     public string $name = '';
 
     public string $email = '';
 
-    public string $password = '';
+    /** The password of the person to create ($password is the one that confirms this administrator's own). */
+    public string $newPassword = '';
 
     public bool $makeAdmin = false;
 
@@ -52,7 +57,7 @@ new class extends Component
     #[Computed]
     public function users(): Collection
     {
-        return User::query()->withCount('passkeys')->orderBy('name')->get();
+        return User::withCount('passkeys')->orderBy('name')->get();
     }
 
     private function fillAdmins(): void
@@ -62,14 +67,21 @@ new class extends Component
 
     public function create(): void
     {
+        // Stored in lower case: checked against the others in lower case too
+        $this->email = User::normalizeEmail($this->email);
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['nullable', 'string', 'min:8', 'max:255'],
+            'newPassword' => ['nullable', 'string', 'min:8', 'max:255'],
             'locale' => ['required', Rule::in(LocaleService::codes())],
-        ], attributes: ['name' => __('Name'), 'email' => __('Email'), 'password' => __('Password'), 'locale' => __('Language')]);
+        ], attributes: ['name' => __('Name'), 'email' => __('Email'), 'newPassword' => __('Password'), 'locale' => __('Language')]);
 
-        $password = $validated['password'] ?: Str::password(16, symbols: false);
+        if ($this->makeAdmin) {
+            $this->requireConfirmed();
+        }
+
+        $password = $validated['newPassword'] ?: Str::password(16, symbols: false);
 
         $user = User::create([
             'name' => trim($validated['name']),
@@ -82,7 +94,7 @@ new class extends Component
 
         $this->shownPassword = $password;
         $this->shownFor = $validated['email'];
-        $this->reset('name', 'email', 'password', 'makeAdmin');
+        $this->reset('name', 'email', 'newPassword', 'makeAdmin');
         $this->locale = app()->getLocale();
         unset($this->users);
         $this->fillAdmins();
@@ -90,6 +102,8 @@ new class extends Component
 
     public function updatedAdmins(bool $value, string $userId): void
     {
+        $this->requireConfirmed();
+
         $user = User::findOrFail($userId);
 
         if ($user->is($this->me())) {
@@ -106,6 +120,8 @@ new class extends Component
 
     public function resetPassword(int $userId): void
     {
+        $this->requireConfirmed();
+
         $user = User::findOrFail($userId);
         $password = Str::password(16, symbols: false);
 
@@ -118,6 +134,8 @@ new class extends Component
 
     public function resetSecondFactors(int $userId): void
     {
+        $this->requireConfirmed();
+
         User::findOrFail($userId)->resetSecondFactors();
 
         unset($this->users);
@@ -134,6 +152,8 @@ new class extends Component
 
     public function deactivate(int $userId): void
     {
+        $this->requireConfirmed();
+
         $user = User::findOrFail($userId);
 
         if ($user->is($this->me())) {
@@ -185,6 +205,28 @@ new class extends Component
         <flux:button size="sm" icon="plus" class="shrink-0" x-on:click="$refs.newPerson.scrollIntoView({ behavior: 'smooth', block: 'start' }); $refs.newPerson.querySelector('input')?.focus({ preventScroll: true })">{{ __('Create a new person') }}</flux:button>
     </div>
 
+    {{-- As in the profile under Security: one confirmation unlocks every action here that could take over an account --}}
+    @if ($this->confirmed)
+        <x-unlocked-note :until="$this->confirmedUntil" class="mb-6" />
+    @else
+        <form wire:submit="confirmPassword" class="mb-6 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-800/50">
+            <div class="flex items-start gap-3">
+                <flux:icon.lock-closed variant="mini" class="mt-0.5 shrink-0 text-zinc-500" />
+                <div>
+                    <flux:heading>{{ __('Locked – confirm password') }}</flux:heading>
+                    <flux:text size="sm" class="mt-1">{{ __('Unlocks administrator rights, new passwords, resetting second factors and deactivating for :hours hours.', ['hours' => round(config('auth.password_timeout', 10800) / 3600)]) }}</flux:text>
+                </div>
+            </div>
+            <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1">
+                    <flux:input wire:model="password" type="password" placeholder="{{ __('Current password') }}" aria-label="{{ __('Current password') }}" autocomplete="current-password" />
+                </div>
+                <flux:button type="submit" variant="primary">{{ __('Unlock') }}</flux:button>
+            </div>
+            <flux:error name="password" />
+        </form>
+    @endif
+
     @if ($shownPassword)
         <flux:callout variant="warning" icon="key" class="mb-6" :heading="__('Password for :email', ['email' => $shownFor])">
             <flux:text>{{ __('This password is only shown now:') }} <code class="font-mono font-semibold">{{ $shownPassword }}</code></flux:text>
@@ -205,10 +247,10 @@ new class extends Component
                 {{-- On phones the actions get their own line under the name; the buttons keep their places in every row. --}}
                 <div class="flex items-center gap-1 max-sm:w-full max-sm:ps-11">
                     {{-- The margin is on a wrapper: on the checkbox itself it would sit between the box and its label --}}
-                    <div class="me-2"><flux:checkbox wire:model.live="admins.{{ $user->id }}" :label="__('Administrator')" /></div>
-                    <flux:button size="xs" variant="ghost" icon="key" wire:click="resetPassword({{ $user->id }})" wire:confirm="{{ __('Generate a new password for :name? The old one will no longer work, and all sessions and API tokens are signed out.', ['name' => $user->name]) }}" :aria-label="__('Generate new password')" :tooltip="__('Generate new password')" />
+                    <div class="me-2"><flux:checkbox wire:model.live="admins.{{ $user->id }}" :label="__('Administrator')" :disabled="! $this->confirmed" /></div>
+                    <flux:button size="xs" variant="ghost" icon="key" :disabled="! $this->confirmed" wire:click="resetPassword({{ $user->id }})" wire:confirm="{{ __('Generate a new password for :name? The old one will no longer work, and all sessions and API tokens are signed out.', ['name' => $user->name]) }}" :aria-label="__('Generate new password')" :tooltip="__('Generate new password')" />
                     @if ($user->two_factor_secret || $user->passkeys_count)
-                        <flux:button size="xs" variant="ghost" icon="shield-exclamation" wire:click="resetSecondFactors({{ $user->id }})" wire:confirm="{{ __('Reset two-factor authentication and passkeys for :name? Afterwards the password alone is enough again.', ['name' => $user->name]) }}" :aria-label="__('Reset two-factor and passkeys')" :tooltip="__('Reset two-factor and passkeys')" />
+                        <flux:button size="xs" variant="ghost" icon="shield-exclamation" :disabled="! $this->confirmed" wire:click="resetSecondFactors({{ $user->id }})" wire:confirm="{{ __('Reset two-factor authentication and passkeys for :name? Afterwards the password alone is enough again.', ['name' => $user->name]) }}" :aria-label="__('Reset two-factor and passkeys')" :tooltip="__('Reset two-factor and passkeys')" />
                     @else
                         <span class="inline-block size-6" aria-hidden="true"></span>
                     @endif
@@ -221,7 +263,7 @@ new class extends Component
                         @if ($user->is(auth()->user()))
                             <span class="inline-block size-6" aria-hidden="true"></span>
                         @else
-                            <flux:button size="xs" variant="ghost" icon="no-symbol" wire:click="deactivate({{ $user->id }})" wire:confirm="{{ __('Deactivate :name? They will no longer be able to sign in or receive assignments or emails; tasks, comments and history are kept.', ['name' => $user->name]) }}" :aria-label="__('Deactivate')" :tooltip="__('Deactivate')" />
+                            <flux:button size="xs" variant="ghost" icon="no-symbol" :disabled="! $this->confirmed" wire:click="deactivate({{ $user->id }})" wire:confirm="{{ __('Deactivate :name? They will no longer be able to sign in or receive assignments or emails; tasks, comments and history are kept.', ['name' => $user->name]) }}" :aria-label="__('Deactivate')" :tooltip="__('Deactivate')" />
                         @endif
                     @else
                         <flux:button size="xs" variant="ghost" icon="arrow-uturn-left" wire:click="reactivate({{ $user->id }})" :aria-label="__('Reactivate')" :tooltip="__('Reactivate')" />
@@ -237,13 +279,13 @@ new class extends Component
             <flux:input wire:model="name" :label="__('Name')" />
             <flux:input wire:model="email" type="email" :label="__('Email')" />
         </div>
-        <flux:input wire:model="password" type="password" :label="__('Password')" :description="__('Leave empty to generate one and show it once.')" />
+        <flux:input wire:model="newPassword" type="password" :label="__('Password')" :description="__('Leave empty to generate one and show it once.')" autocomplete="new-password" />
         <flux:select variant="listbox" wire:model="locale" :label="__('Language')">
             @foreach (\App\Services\LocaleService::available() as $code => $name)
                 <flux:select.option value="{{ $code }}">{{ $name }}</flux:select.option>
             @endforeach
         </flux:select>
-        <flux:checkbox wire:model="makeAdmin" :label="__('Administrator of the whole application')" />
+        <flux:checkbox wire:model="makeAdmin" :label="__('Administrator of the whole application')" :disabled="! $this->confirmed" />
         <flux:button type="submit" variant="primary" icon="plus">{{ __('Create person') }}</flux:button>
     </form>
 </div>

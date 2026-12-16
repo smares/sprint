@@ -19,7 +19,9 @@ use Illuminate\Support\Str;
 #[DeleteWhenMissingModels]
 class TaskCommented extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, PausesMail, Queueable;
+    use BuildsLocalizedMail;
+    use PausesMail;
+    use Queueable;
 
     public function __construct(public Comment $comment) {}
 

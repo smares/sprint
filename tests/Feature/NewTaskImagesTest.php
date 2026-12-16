@@ -18,7 +18,7 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use Tests\TestCase;
 
-class NewTaskImagesTest extends TestCase
+final class NewTaskImagesTest extends TestCase
 {
     use RefreshDatabase;
 

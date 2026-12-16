@@ -17,7 +17,7 @@ use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-class QueuedNotificationsTest extends TestCase
+final class QueuedNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

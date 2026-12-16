@@ -18,7 +18,7 @@ use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
 
-class BundledStatusNotificationsTest extends TestCase
+final class BundledStatusNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

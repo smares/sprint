@@ -57,8 +57,7 @@ trait ListsMyTasks
      */
     protected function mine(): Builder
     {
-        return Task::query()
-            ->visibleTo(auth()->user())
+        return Task::visibleTo(auth()->user())
             ->when(
                 $this->includeCollaborating,
                 fn (Builder $tasks) => $tasks->assignedToOrCollaboratingOn(auth()->user()),
@@ -85,7 +84,7 @@ trait ListsMyTasks
 
     public function toggleDone(int $taskId): void
     {
-        $task = Task::query()->visibleTo(auth()->user())->withoutSections()->findOrFail($taskId);
+        $task = Task::visibleTo(auth()->user())->withoutSections()->findOrFail($taskId);
         Gate::authorize('edit', $task->project);
 
         $task->toggleDone();

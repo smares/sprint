@@ -36,7 +36,7 @@ new class extends Component
         RateLimiter::hit($throttleKey);
 
         (new Timebox)->call(function (): void {
-            $user = User::query()->active()->whereRaw('lower(email) = ?', [mb_strtolower(trim($this->email))])->first();
+            $user = User::active()->whereRaw('lower(email) = ?', [mb_strtolower(trim($this->email))])->first();
 
             if ($user !== null) {
                 Password::broker()->sendResetLink(['email' => $user->email]);

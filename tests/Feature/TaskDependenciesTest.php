@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskDependenciesTest extends TestCase
+final class TaskDependenciesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -112,6 +112,8 @@ class TaskDependenciesTest extends TestCase
             ->set('blockingIds', [(string) $other->id])
             ->call('save')
             ->assertHasErrors('blockingIds');
+
+        $this->assertSame([0, 0], [$task->blockers()->count(), $task->blocking()->count()]);
     }
 
     public function test_list_and_board_mark_blocked_tasks(): void

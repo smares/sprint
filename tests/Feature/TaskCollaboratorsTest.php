@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskCollaboratorsTest extends TestCase
+final class TaskCollaboratorsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -55,6 +55,8 @@ class TaskCollaboratorsTest extends TestCase
             ->set('collaboratorIds', ['999999'])
             ->call('save')
             ->assertHasErrors('collaboratorIds.0');
+
+        $this->assertSame(0, $task->collaborators()->count());
     }
 
     public function test_assignee_is_not_stored_as_collaborator(): void

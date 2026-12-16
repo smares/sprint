@@ -67,7 +67,7 @@ class AutomationService
     private function process(Task $task, ActivityType $type, array $data): void
     {
         // Only the rules for this kind of change; most changes find none and cost a single query
-        $rules = Automation::query()->enabled()
+        $rules = Automation::enabled()
             ->where('project_id', $task->project_id)
             ->where('trigger', AutomationTrigger::forActivity($type))
             ->with(['creator', 'project'])
@@ -77,7 +77,7 @@ class AutomationService
             return;
         }
 
-        $current = Task::query()->find($task->id);
+        $current = Task::find($task->id);
 
         if ($current === null || $current->is_section) {
             return;
@@ -141,7 +141,7 @@ class AutomationService
      */
     private function viewer(Task $task, int $userId): ?User
     {
-        $user = User::query()->find($userId);
+        $user = User::find($userId);
 
         if ($user === null || ! $user->isActive() || ! in_array($user->id, $task->project->viewerIds(collect([$user])), true)) {
             return null;

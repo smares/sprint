@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskCompletedAtTest extends TestCase
+final class TaskCompletedAtTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -113,8 +113,8 @@ class TaskCompletedAtTest extends TestCase
         $doneInLastStatus = Task::factory()->for($this->project)->inProgress()->done()->create();
         $openInLastStatus = Task::factory()->for($this->project)->inProgress()->create();
 
-        $this->assertEqualsCanonicalizing([$open->id, $openInLastStatus->id], Task::query()->open()->pluck('id')->all());
-        $this->assertEqualsCanonicalizing([$done->id, $doneInLastStatus->id], Task::query()->done()->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$open->id, $openInLastStatus->id], Task::open()->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$done->id, $doneInLastStatus->id], Task::done()->pluck('id')->all());
     }
 
     public function test_subtask_progress_counts_the_completion_of_the_subtasks_not_their_status(): void

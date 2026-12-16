@@ -7,7 +7,7 @@ use App\Services\LocaleService;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-class TranslationCompletenessTest extends TestCase
+final class TranslationCompletenessTest extends TestCase
 {
     /**
      * @return array<string, string>

@@ -10,7 +10,7 @@ use Tests\TestCase;
  * On phones a tap must open a task and a swipe must scroll: dragging starts only after holding a finger still for a
  * moment (SortableJS delay on touch, with a few pixels of leeway, since a still finger still trembles).
  */
-class SortOnTouchTest extends TestCase
+final class SortOnTouchTest extends TestCase
 {
     private const string TOUCH_CONFIG = 'wire:sort:config="{{ \\App\\Sortable::CONFIG }}"';
 

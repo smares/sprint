@@ -16,7 +16,7 @@ use Tests\TestCase;
 /**
  * Every page, rendered for an English reader, must not show German texts. Data is created in English, too.
  */
-class EnglishInterfaceTest extends TestCase
+final class EnglishInterfaceTest extends TestCase
 {
     use RefreshDatabase;
 

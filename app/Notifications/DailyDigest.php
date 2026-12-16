@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
 #[DeleteWhenMissingModels]
 class DailyDigest extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     /** At most this many tasks per section; the rest is only counted, the link leads to all of them. */
     public const PER_SECTION = 25;

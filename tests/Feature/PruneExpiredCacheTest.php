@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class PruneExpiredCacheTest extends TestCase
+final class PruneExpiredCacheTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -18,12 +18,12 @@ class PruneExpiredCacheTest extends TestCase
 
         Cache::put('alt', 'x', 60);
         Cache::put('neu', 'y', 3600);
-        DB::table('cache')->where('key', 'like', '%alt')->update(['expiration' => now()->subMinute()->timestamp]);
+        DB::table('cache')->whereLike('key', '%alt')->update(['expiration' => now()->subMinute()->timestamp]);
 
         $this->artisan('cache:prune-expired')->assertSuccessful();
 
-        $this->assertSame(0, DB::table('cache')->where('key', 'like', '%alt')->count());
-        $this->assertSame(1, DB::table('cache')->where('key', 'like', '%neu')->count());
+        $this->assertSame(0, DB::table('cache')->whereLike('key', '%alt')->count());
+        $this->assertSame(1, DB::table('cache')->whereLike('key', '%neu')->count());
     }
 
     public function test_it_does_nothing_for_another_cache_store(): void

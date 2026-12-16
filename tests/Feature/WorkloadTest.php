@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class WorkloadTest extends TestCase
+final class WorkloadTest extends TestCase
 {
     use RefreshDatabase;
 

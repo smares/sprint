@@ -13,11 +13,21 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('create-task')]
 #[Description('Creates a task in a project, or a subtask when "parent_id" is given. The token owner is recorded as creator and, unless they turned that off in their profile, joins the task as a collaborator. Returns the new task.')]
+#[IsDestructive(false)]
 class CreateTask extends WriteTaskTool
 {
+    /**
+     * Not offered to a read-only token at all, rather than refused when called.
+     */
+    public function shouldRegister(Request $request): bool
+    {
+        return $this->mayWrite($request->user());
+    }
+
     public function schema(JsonSchema $schema): array
     {
         return [

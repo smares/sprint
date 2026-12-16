@@ -6,7 +6,7 @@ use App\Providers\AppServiceProvider;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-class TrustedProxiesTest extends TestCase
+final class TrustedProxiesTest extends TestCase
 {
     public function test_without_trusted_proxies_forwarded_headers_are_ignored(): void
     {

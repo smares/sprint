@@ -13,7 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CsvExportImportTest extends TestCase
+final class CsvExportImportTest extends TestCase
 {
     use RefreshDatabase;
 

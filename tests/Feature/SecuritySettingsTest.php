@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -13,7 +14,7 @@ use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
-class SecuritySettingsTest extends TestCase
+final class SecuritySettingsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -29,7 +30,8 @@ class SecuritySettingsTest extends TestCase
 
     private function confirmed(): static
     {
-        return $this->withSession(['auth.password_confirmed_at' => time()]);
+        return $this->withSession(['auth.password_confirmed_at' => Carbon::now()
+            ->getTimestamp()]);
     }
 
     private function passkeyFor(User $user, string $name = 'Laptop'): Passkey
@@ -165,6 +167,12 @@ class SecuritySettingsTest extends TestCase
         $this->confirmed()->getJson(route('passkey.registration-options'))->assertOk()->assertJsonStructure(['options' => ['challenge', 'rp', 'user']]);
     }
 
+    public function test_a_browser_without_a_recent_confirmation_is_sent_to_the_security_tab(): void
+    {
+        $this->actingAs($this->user)->get(route('passkey.registration-options'))->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertRedirect(route('profile', ['tab' => 'security']));
+    }
+
     public function test_passkey_login_options_are_only_for_guests(): void
     {
         auth()->logout();
@@ -187,7 +195,8 @@ class SecuritySettingsTest extends TestCase
     {
         auth()->logout();
 
-        $this->postJson('/login', ['email' => $this->user->email, 'password' => 'geheim123'])->assertStatus(405);
+        $this->postJson('/login', ['email' => $this->user->email, 'password' => 'geheim123'])
+            ->assertMethodNotAllowed();
         $this->assertGuest();
         $this->assertFalse(app('router')->has('two-factor.login'));
         $this->assertFalse(app('router')->has('register'));
@@ -201,6 +210,7 @@ class SecuritySettingsTest extends TestCase
         $locked->forceFill(['two_factor_confirmed_at' => now()])->save();
         $this->passkeyFor($locked);
 
+        session(['auth.password_confirmed_at' => now()->getTimestamp()]);
         Livewire::actingAs($admin)->test('pages::admin.users')->assertSee('Zwei-Faktor und Passkeys zurücksetzen')->call('resetSecondFactors', $locked->id);
 
         $locked->refresh();

@@ -10,7 +10,7 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class PaginationTest extends TestCase
+final class PaginationTest extends TestCase
 {
     use RefreshDatabase;
 

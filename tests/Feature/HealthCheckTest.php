@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class HealthCheckTest extends TestCase
+final class HealthCheckTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -105,7 +105,8 @@ class HealthCheckTest extends TestCase
         $this->partialMock(HealthCheckService::class, fn ($mock) => $mock->shouldAllowMockingProtectedMethods()
             ->shouldReceive('database')->andReturn(['status' => HealthCheckService::FAIL, 'detail' => 'weg']));
 
-        $this->getJson(route('health'))->assertStatus(503)->assertJsonPath('status', 'down')->assertJsonPath('checks.database', 'fail');
+        $this->getJson(route('health'))
+            ->assertServiceUnavailable()->assertJsonPath('status', 'down')->assertJsonPath('checks.database', 'fail');
         $this->artisan('sprint:health')->expectsOutputToContain('Overall: down')->assertFailed();
     }
 
@@ -115,7 +116,8 @@ class HealthCheckTest extends TestCase
             $this->partialMock(HealthCheckService::class, fn ($mock) => $mock->shouldAllowMockingProtectedMethods()
                 ->shouldReceive($part)->andReturn(['status' => HealthCheckService::FAIL, 'detail' => 'weg']));
 
-            $this->getJson(route('health'))->assertStatus(503)->assertJsonPath("checks.{$part}", 'fail');
+            $this->getJson(route('health'))
+                ->assertServiceUnavailable()->assertJsonPath("checks.{$part}", 'fail');
         }
     }
 

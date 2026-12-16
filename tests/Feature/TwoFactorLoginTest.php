@@ -11,7 +11,7 @@ use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
-class TwoFactorLoginTest extends TestCase
+final class TwoFactorLoginTest extends TestCase
 {
     use RefreshDatabase;
 

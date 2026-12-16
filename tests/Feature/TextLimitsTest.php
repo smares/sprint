@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TextLimitsTest extends TestCase
+final class TextLimitsTest extends TestCase
 {
     use RefreshDatabase;
 

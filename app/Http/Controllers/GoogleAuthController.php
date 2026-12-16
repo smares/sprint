@@ -6,6 +6,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\AccountRegisteredWithGoogle;
 use App\Services\SsoSettings;
+use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,15 @@ class GoogleAuthController extends Controller
     /** Whether the sign-in is to be remembered ("Stay signed in"). */
     private const string REMEMBER_SESSION_KEY = 'sso.remember';
 
+    /**
+     * Set by the profile (components/⚡google-account, a Livewire request with its CSRF token) right before it sends the
+     * browser to link(): a link from another site, followed while the password is still confirmed, has none.
+     */
+    public const string LINK_REQUEST_SESSION_KEY = 'sso.link_requested';
+
+    /** As long as the code may come after Google as after the password (pages/⚡login). */
+    private const int CHALLENGE_MINUTES = 5;
+
     public function __construct(private readonly SsoSettings $sso) {}
 
     /**
@@ -52,8 +62,13 @@ class GoogleAuthController extends Controller
     {
         $this->ensureAvailable();
 
-        // Google replaces the second factor: connecting needs the password again (asked in the profile)
-        if (time() - (int) $request->session()->get('auth.password_confirmed_at', 0) >= (int) config('auth.password_timeout', 10800)) {
+        if (! $request->session()->pull(self::LINK_REQUEST_SESSION_KEY, false)) {
+            return to_route('profile', ['tab' => 'security'])->with('warning', __('Signing in with Google did not work. Please try again.'));
+        }
+
+        // Google signs in without the password: connecting needs the password again (asked in the profile)
+        if (Carbon::now()
+            ->getTimestamp() - (int) $request->session()->get('auth.password_confirmed_at', 0) >= (int) config('auth.password_timeout', 10800)) {
             return to_route('profile', ['tab' => 'security'])->with('warning', __('Please confirm your password first, then connect your Google account.'));
         }
 
@@ -110,7 +125,7 @@ class GoogleAuthController extends Controller
             return $this->failed(null, __('Signing in with Google did not work. Please try again.'));
         }
 
-        $existing = SocialAccount::query()->where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first();
+        $existing = SocialAccount::where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first();
 
         if ($existing !== null && $existing->user_id !== $user->id) {
             return to_route('profile', ['tab' => 'security'])->with('warning', __('This Google account is already connected to another account.'));
@@ -127,12 +142,13 @@ class GoogleAuthController extends Controller
 
     private function signIn(Request $request, GoogleUser $google, string $email, bool $remember): RedirectResponse
     {
-        $user = SocialAccount::query()->where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first()?->user;
+        $user = SocialAccount::where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first()?->user;
 
         if ($user === null) {
             // The address alone connects an account only when Google is the one who knows who owns it; anybody else can ask
-            // for a confirmation of an address at a domain Google does not manage. Those people connect in their profile.
-            $matches = User::query()->whereRaw('lower(email) = ?', [$email])->limit(2)->get();
+            // for a confirmation of an address at a domain Google does not manage. Those people connect in their profile,
+            // and so does anybody with a passkey but no code from an app: there is no second factor to ask for after Google.
+            $matches = User::whereRaw('lower(email) = ?', [$email])->limit(2)->get();
 
             if ($matches->count() > 1) {
                 return $this->failed(null, __('This Google account could not be matched to one account. Please contact an administrator.'));
@@ -140,7 +156,7 @@ class GoogleAuthController extends Controller
 
             $user = $matches->first();
 
-            if ($user !== null && (! $this->sso->isAuthoritativeFor($email, $google->user['hd'] ?? null) || $user->socialAccounts()->where('provider', SocialAccount::GOOGLE)->exists())) {
+            if ($user !== null && (! $this->sso->isAuthoritativeFor($email, $google->user['hd'] ?? null) || $user->socialAccounts()->where('provider', SocialAccount::GOOGLE)->exists() || ($user->hasPasskeysEnabled() && ! $user->hasEnabledTwoFactorAuthentication()))) {
                 return $this->failed(null, __('Please sign in with your password and connect your Google account in the profile.'));
             }
         }
@@ -162,7 +178,19 @@ class GoogleAuthController extends Controller
         $this->remember($user, $google);
 
         if ($registered) {
-            Notification::send(User::query()->active()->where('is_admin', true)->get(), new AccountRegisteredWithGoogle($user));
+            Notification::send(User::active()->where('is_admin', true)->get(), new AccountRegisteredWithGoogle($user));
+        }
+
+        // Google stands for the password, not for the second factor: whoever set up a code from an app is asked for it
+        // as after the password (the login page picks the challenge up from the session, see pages/⚡login)
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => $remember,
+                'login.expires' => now()->addMinutes(self::CHALLENGE_MINUTES)->timestamp,
+            ]);
+
+            return to_route('login');
         }
 
         Auth::login($user, $remember);
@@ -191,7 +219,7 @@ class GoogleAuthController extends Controller
             $user->forceFill(['email_verified_at' => now()])->save();
         } catch (UniqueConstraintViolationException) {
             // Two returns from Google at once: the other one registered this person first
-            return [User::query()->whereRaw('lower(email) = ?', [$email])->firstOrFail(), false];
+            return [User::whereRaw('lower(email) = ?', [$email])->firstOrFail(), false];
         }
 
         return [$user, true];
@@ -203,10 +231,10 @@ class GoogleAuthController extends Controller
         $email = Str::lower((string) $google->getEmail());
 
         try {
-            SocialAccount::query()->firstOrCreate($keys, ['email' => $email])->update(['email' => $email]);
+            SocialAccount::firstOrCreate($keys, ['email' => $email])->update(['email' => $email]);
         } catch (UniqueConstraintViolationException) {
             // Two returns from Google at once: the other one connected the account first
-            SocialAccount::query()->where($keys)->update(['email' => $email]);
+            SocialAccount::where($keys)->update(['email' => $email]);
         }
     }
 
@@ -231,7 +259,10 @@ class GoogleAuthController extends Controller
     {
         $provider = Socialite::driver('google');
 
-        return $provider instanceof AbstractProvider ? $provider : throw new LogicException('The Google provider is an OAuth 2 provider.');
+        throw_unless($provider instanceof AbstractProvider, LogicException::class, 'The Google provider is an OAuth 2 provider.');
+
+        // PKCE: the code Google sends back is of no use without the secret this browser's session keeps
+        return $provider->enablePKCE();
     }
 
     private function failed(?int $linkingId, string $message): RedirectResponse

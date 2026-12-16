@@ -15,7 +15,7 @@ use Minishlink\WebPush\VAPID;
 use NotificationChannels\WebPush\PushSubscription;
 use Tests\TestCase;
 
-class PushNotificationsTest extends TestCase
+final class PushNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -107,7 +107,7 @@ class PushNotificationsTest extends TestCase
             ->call('hasPushSubscription', self::ENDPOINT)->assertReturned(false)
             ->call('removePushSubscription', self::ENDPOINT);
 
-        $this->assertSame(1, PushSubscription::query()->count());
+        $this->assertSame(1, PushSubscription::count());
     }
 
     public function test_without_keys_the_profile_explains_that_push_is_not_set_up(): void

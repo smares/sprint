@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-class PruneNotificationsTest extends TestCase
+final class PruneNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\PersonalAccessToken;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ApiTokensTest extends TestCase
+final class ApiTokensTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -64,7 +65,8 @@ class ApiTokensTest extends TestCase
         Livewire::test('api-tokens')->set('name', 'Laptop')->set('password', 'falsch')->call('create')->assertHasErrors('password');
         $this->assertSame(0, $this->user->tokens()->count());
 
-        session(['auth.password_confirmed_at' => time()]);
+        session(['auth.password_confirmed_at' => Carbon::now()
+            ->getTimestamp()]);
         Livewire::test('api-tokens')->assertDontSee('Aktuelles Passwort')->set('name', 'Laptop')->call('create')->assertHasNoErrors();
         $this->assertSame(1, $this->user->tokens()->count());
     }

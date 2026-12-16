@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CalendarAndTimelineTest extends TestCase
+final class CalendarAndTimelineTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -28,6 +28,19 @@ class CalendarAndTimelineTest extends TestCase
     private function task(string $title, ?string $start, ?string $due, array $attributes = []): Task
     {
         return Task::factory()->for($this->project)->create(['title' => $title, 'start_date' => $start, 'due_date' => $due] + $attributes);
+    }
+
+    public function test_today_is_the_day_where_the_person_is(): void
+    {
+        // Saturday night in Los Angeles, already Sunday, the first of November, in UTC
+        $this->travelTo('2026-11-01 03:00:00');
+        $this->actingAs(User::factory()->admin()->create(['timezone' => 'America/Los_Angeles']));
+
+        Livewire::test('pages::projects.calendar', ['project' => $this->project])->set('month', '2026-09')->call('today')
+            ->assertSet('month', '2026-10');
+
+        Livewire::test('pages::projects.timeline', ['project' => $this->project])->set('from', '2026-09-07')->call('today')
+            ->assertSet('from', '2026-10-26');
     }
 
     public function test_a_day_opens_the_new_task_dialog_with_that_day_for_people_who_may_edit(): void
@@ -84,6 +97,24 @@ class CalendarAndTimelineTest extends TestCase
             ->assertHasErrors('startDate');
 
         $this->assertNull($task->fresh()->start_date);
+    }
+
+    public function test_a_start_date_in_the_future_needs_no_due_date(): void
+    {
+        $task = $this->task('Plan', null, null);
+
+        Livewire::test('pages::tasks.show', ['task' => $task])
+            ->set('startDate', '2026-12-01')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('2026-12-01', $task->fresh()->start_date->toDateString());
+
+        Livewire::test('task-create', ['project' => $this->project])
+            ->set('title', 'Später')->set('startDate', '2026-12-01')
+            ->call('create')->assertHasNoErrors();
+
+        $this->assertSame('2026-12-01', Task::where('title', 'Später')->firstOrFail()->start_date->toDateString());
     }
 
     public function test_start_date_can_be_set_when_creating_a_task(): void

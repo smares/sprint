@@ -11,7 +11,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class BoardDoneFilterTest extends TestCase
+final class BoardDoneFilterTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -245,7 +245,7 @@ class BoardDoneFilterTest extends TestCase
 
         $this->board()->set('doneFilter', 'open')->set('saveName', 'Nur offen')->call('saveCurrentView')->assertHasNoErrors();
 
-        $saved = SavedFilter::query()->where('name', 'Nur offen')->sole();
+        $saved = SavedFilter::where('name', 'Nur offen')->sole();
         $this->assertSame('open', $saved->filters['done']);
 
         $this->board()->assertSet('doneFilter', 'all')->call('applyView', $saved->id)->assertSet('doneFilter', 'open');

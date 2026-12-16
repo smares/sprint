@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Enums\MineView;
 use Tests\TestCase;
 
-class MineViewTest extends TestCase
+final class MineViewTest extends TestCase
 {
     public function test_it_knows_the_view_a_route_shows(): void
     {

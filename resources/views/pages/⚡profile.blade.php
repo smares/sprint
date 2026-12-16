@@ -323,6 +323,8 @@ new class extends Component
     public function saveProfile(): void
     {
         $user = auth()->user();
+        // Stored in lower case: checked against the others in lower case too
+        $this->email = User::normalizeEmail($this->email);
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],

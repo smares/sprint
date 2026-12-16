@@ -11,7 +11,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class TaskCheckCellTest extends TestCase
+final class TaskCheckCellTest extends TestCase
 {
     use RefreshDatabase;
 

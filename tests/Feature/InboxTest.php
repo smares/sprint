@@ -7,14 +7,17 @@ use App\Models\Comment;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\TaskCommented;
 use App\Notifications\TaskDueTomorrow;
 use App\Services\InboxTextService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class InboxTest extends TestCase
+final class InboxTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -60,6 +63,19 @@ class InboxTest extends TestCase
 
         $this->actingAs($this->me);
         $this->get(route('inbox'))->assertOk()->assertSee('Angebot')->assertSee('Otto hat kommentiert')->assertSee('Website')->assertDontSee('Streng geheim');
+    }
+
+    public function test_entries_of_the_same_second_keep_one_order_across_the_pages(): void
+    {
+        $this->freezeTime();
+        $data = ['task_id' => $this->task->id, 'kind' => 'comment', 'by' => 'Otto'];
+        $ids = Collection::range(1, 31)->map(fn () => $this->me->notifications()->create(['id' => (string) Str::uuid(), 'type' => TaskCommented::class, 'data' => $data])->id);
+        $this->actingAs($this->me);
+
+        $first = Livewire::test('pages::inbox')->instance()->notifications->pluck('id');
+        $second = Livewire::withQueryParams(['page' => 2])->test('pages::inbox')->instance()->notifications->pluck('id');
+
+        $this->assertSame($ids->sortDesc()->values()->all(), $first->merge($second)->all());
     }
 
     public function test_the_comment_text_is_not_stored(): void

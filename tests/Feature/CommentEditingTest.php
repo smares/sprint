@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CommentEditingTest extends TestCase
+final class CommentEditingTest extends TestCase
 {
     use RefreshDatabase;
 

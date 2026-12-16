@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ShortcutReloadsFormTest extends TestCase
+final class ShortcutReloadsFormTest extends TestCase
 {
     use RefreshDatabase;
 

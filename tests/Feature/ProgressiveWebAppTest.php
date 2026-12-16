@@ -7,7 +7,7 @@ use App\Services\AppBuild;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class ProgressiveWebAppTest extends TestCase
+final class ProgressiveWebAppTest extends TestCase
 {
     use RefreshDatabase;
 

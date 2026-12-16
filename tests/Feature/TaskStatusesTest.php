@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskStatusesTest extends TestCase
+final class TaskStatusesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -105,9 +105,13 @@ class TaskStatusesTest extends TestCase
     {
         $foreign = Project::factory()->create()->statuses[0];
 
+        $position = $foreign->position;
+
         Livewire::test('project-statuses', ['project' => $this->project])
             ->call('move', $foreign->id, 0)
-            ->assertStatus(404);
+            ->assertNotFound();
+
+        $this->assertSame($position, $foreign->fresh()->position);
     }
 
     public function test_the_status_settings_have_no_done_option_any_more(): void

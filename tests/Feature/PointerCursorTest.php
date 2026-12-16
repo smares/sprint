@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-class PointerCursorTest extends TestCase
+final class PointerCursorTest extends TestCase
 {
     public function test_everything_that_can_be_clicked_shows_the_hand(): void
     {

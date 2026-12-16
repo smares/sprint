@@ -57,8 +57,7 @@ class ListTasks extends SprintTool
             $tasks = app(TaskSearchService::class)->search($user, $search, ['project_id' => $validated['project_id'] ?? null, 'state' => $state])
                 ->when(($validated['include_subtasks'] ?? true) === false, fn ($query) => $query->topLevel());
         } else {
-            $tasks = Task::query()
-                ->withoutSections()
+            $tasks = Task::withoutSections()
                 ->visibleTo($user)
                 ->when(isset($validated['project_id']), fn ($query) => $query->where('tasks.project_id', $validated['project_id']))
                 ->unless($validated['include_subtasks'] ?? false, fn ($query) => $query->topLevel())
@@ -70,7 +69,7 @@ class ListTasks extends SprintTool
         if (! empty($validated['assignee'])) {
             $assigneeId = $validated['assignee'] === 'me'
                 ? $user->id
-                : User::query()->where('email', $validated['assignee'])->value('id');
+                : User::withEmail($validated['assignee'])->value('id');
 
             $tasks->where('tasks.assignee_id', $assigneeId ?? 0);
         }

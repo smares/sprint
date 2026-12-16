@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskUrlLinksTest extends TestCase
+final class TaskUrlLinksTest extends TestCase
 {
     use RefreshDatabase;
 

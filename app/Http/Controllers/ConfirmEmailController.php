@@ -20,7 +20,7 @@ class ConfirmEmailController extends Controller
             return to_route($target)->with('warning', __('This link is no longer valid. Change the address in your profile again to get a new one.'));
         }
 
-        if (User::query()->where('email', $pending)->whereKeyNot($user->getKey())->exists()) {
+        if (User::withEmail($pending)->whereKeyNot($user->getKey())->exists()) {
             $user->forceFill(['pending_email' => null])->save();
 
             return to_route($target)->with('warning', __('The address :email is used by another account in the meantime.', ['email' => $pending]));

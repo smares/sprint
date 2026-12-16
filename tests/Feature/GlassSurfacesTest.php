@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class GlassSurfacesTest extends TestCase
+final class GlassSurfacesTest extends TestCase
 {
     use RefreshDatabase;
 

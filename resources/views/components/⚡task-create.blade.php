@@ -153,7 +153,7 @@ new class extends Component
 
         $id = self::DRAFT_ID_BASE + count($this->draftImages) + 1;
         $this->draftImages[$id] = $this->inlineUpload;
-        $name = $this->inlineUpload->getClientOriginalName();
+        $name = \App\Models\Attachment::cleanName($this->inlineUpload->getClientOriginalName());
         $this->reset('inlineUpload');
 
         return ['id' => $id, 'name' => $name];
@@ -238,7 +238,7 @@ new class extends Component
             'statusId' => ['required', Rule::in($this->statuses->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'assigneeId' => ['nullable', Rule::in($this->users->pluck('id')->map(fn ($id) => (string) $id)->all())],
             'dueDate' => ['nullable', 'date_format:Y-m-d'],
-            'startDate' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:dueDate'],
+            'startDate' => ['nullable', 'date_format:Y-m-d', Rule::when($this->dueDate !== '', 'before_or_equal:dueDate')],
             'uploads' => ['array', 'max:'.self::MAX_UPLOADS],
             'uploads.*' => ['file', 'max:'.Attachment::MAX_KILOBYTES],
         ], attributes: ['title' => __('Title'), 'description' => __('Description'), 'statusId' => __('Status'), 'assigneeId' => __('Assignee'), 'dueDate' => __('Due on'), 'startDate' => __('Starts on'), 'uploads.*' => __('File')]);

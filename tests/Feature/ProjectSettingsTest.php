@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectSettingsTest extends TestCase
+final class ProjectSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -110,6 +110,22 @@ class ProjectSettingsTest extends TestCase
         Livewire::test('pages::projects.show', ['project' => $this->project->fresh()])->call('toggleDone', $task->id)->assertForbidden();
     }
 
+    public function test_the_set_up_the_tasks_are_built_on_is_read_only_in_an_archived_project(): void
+    {
+        $this->project->update(['archived_at' => now()]);
+        $project = $this->project->fresh();
+
+        Livewire::test('project-statuses', ['project' => $project])->assertForbidden();
+        Livewire::test('project-tags', ['project' => $project])->assertForbidden();
+        $this->get(route('projects.fields', $project))->assertForbidden();
+        $this->get(route('projects.automations', $project))->assertForbidden();
+
+        // The project itself stays in the managers' hands: its settings, members, restoring and deleting
+        $this->settings()->assertOk();
+        $this->get(route('projects.members', $project))->assertOk();
+        $this->get(route('projects.show', $project))->assertOk();
+    }
+
     public function test_an_archived_project_can_be_restored(): void
     {
         $this->project->update(['archived_at' => now()]);
@@ -118,6 +134,15 @@ class ProjectSettingsTest extends TestCase
 
         $this->assertNull($this->project->fresh()->archived_at);
         $this->assertTrue(auth()->user()->can('edit', $this->project->fresh()));
+    }
+
+    public function test_the_name_in_the_delete_dialog_is_text_not_markup(): void
+    {
+        $this->project->update(['name' => "O'Reilly <script>alert(1)</script>"]);
+
+        $this->settings()
+            ->assertSeeHtml('<strong>O&#039;Reilly &lt;script&gt;alert(1)&lt;/script&gt;</strong>')
+            ->assertDontSeeHtml('<script>alert(1)</script>');
     }
 
     public function test_deleting_needs_the_exact_name(): void

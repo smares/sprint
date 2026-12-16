@@ -9,13 +9,14 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskCommented;
 use App\Notifications\UserMentioned;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class UserDeactivationTest extends TestCase
+final class UserDeactivationTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -30,6 +31,9 @@ class UserDeactivationTest extends TestCase
         $this->admin = User::factory()->admin()->create(['name' => 'Chefin']);
         $this->actingAs($this->admin);
         $this->project = Project::factory()->create();
+
+        // The actions on the users page need the password confirmed; UserAdminConfirmationTest checks the lock itself
+        session(['auth.password_confirmed_at' => now()->getTimestamp()]);
     }
 
     private function member(string $name = 'Mitarbeiter'): User
@@ -101,8 +105,10 @@ class UserDeactivationTest extends TestCase
     public function test_deactivating_ends_running_sessions_and_signs_the_person_out_on_the_next_request(): void
     {
         $user = $this->member();
-        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => time()]);
-        DB::table('sessions')->insert(['id' => 'xyz', 'user_id' => $this->admin->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => time()]);
+        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => Carbon::now()
+            ->getTimestamp()]);
+        DB::table('sessions')->insert(['id' => 'xyz', 'user_id' => $this->admin->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => Carbon::now()
+            ->getTimestamp()]);
 
         $this->actingAs($user)->get(route('projects.index'))->assertOk();
         config(['session.driver' => 'database']);

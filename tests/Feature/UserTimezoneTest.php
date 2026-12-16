@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class UserTimezoneTest extends TestCase
+final class UserTimezoneTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -14,12 +14,22 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Sanctum\PersonalAccessToken;
 
 #[Name('add-attachment')]
 #[Description('Attaches a file to a task as the token owner. Small files (up to 1 MB) go in content_base64. Without content_base64 the tool returns a one-time upload URL (valid for 10 minutes, keep it secret) for files up to 20 MB, which needs a client that can run commands (without a shell, use content_base64): send the file with an HTTP PUT whose body is the raw file, for example `curl -T file -H "Content-Type: application/octet-stream" "URL"` (not multipart, so no `curl -F` or `--data`). Files cannot be downloaded through this server.')]
+#[IsDestructive(false)]
 class AddAttachment extends SprintTool
 {
+    /**
+     * Not offered to a read-only token at all, rather than refused when called.
+     */
+    public function shouldRegister(Request $request): bool
+    {
+        return $this->mayWrite($request->user());
+    }
+
     private const int LINK_MINUTES = 10;
 
     public function schema(JsonSchema $schema): array

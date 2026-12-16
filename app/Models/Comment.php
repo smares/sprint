@@ -84,12 +84,12 @@ class Comment extends Model
             return null;
         }
 
-        return User::query()->find($this->user_id);
+        return User::find($this->user_id);
     }
 
     public function reactionTask(): Task
     {
-        return $this->relationLoaded('task') ? $this->task : Task::query()->findOrFail($this->task_id);
+        return $this->relationLoaded('task') ? $this->task : Task::findOrFail($this->task_id);
     }
 
     /**

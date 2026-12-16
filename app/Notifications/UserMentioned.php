@@ -16,7 +16,9 @@ use Illuminate\Support\Str;
 #[DeleteWhenMissingModels]
 class UserMentioned extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, PausesMail, Queueable;
+    use BuildsLocalizedMail;
+    use PausesMail;
+    use Queueable;
 
     /**
      * @param  'comment'|'description'  $where

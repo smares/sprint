@@ -55,7 +55,7 @@ new class extends Component
         }
 
         $user = (new Timebox)->call(function (Timebox $timebox) use ($throttleKey): User {
-            $credentials = ['email' => $this->email, 'password' => $this->password];
+            $credentials = ['email' => User::normalizeEmail($this->email), 'password' => $this->password];
             $provider = Auth::getProvider();
             $user = $provider->retrieveByCredentials($credentials);
 

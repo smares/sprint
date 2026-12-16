@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class AvatarTest extends TestCase
+final class AvatarTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class BoardSortingTest extends TestCase
+final class BoardSortingTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -118,7 +118,7 @@ class BoardSortingTest extends TestCase
 
         $board = Livewire::test('pages::projects.board', ['project' => $this->project])->set('sortBy', 'due');
         $board->call('quickAdd', 'Gezogen', $this->statusId);
-        $dragged = Task::query()->where('title', 'Gezogen')->firstOrFail();
+        $dragged = Task::where('title', 'Gezogen')->firstOrFail();
         $board->call('moveTask', $dragged->id, 0, (string) $other->id)->assertSet('keptAtEnd', []);
     }
 

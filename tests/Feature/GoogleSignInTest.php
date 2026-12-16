@@ -6,10 +6,13 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\AccountRegisteredWithGoogle;
 use App\Services\SsoSettings;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -18,7 +21,7 @@ use Livewire\Livewire;
 use Mockery;
 use Tests\TestCase;
 
-class GoogleSignInTest extends TestCase
+final class GoogleSignInTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -47,6 +50,7 @@ class GoogleSignInTest extends TestCase
         // The mock of the manager is made once; calling this again only changes who comes back
         if (! $this->googleProvider instanceof GoogleProvider) {
             $this->googleProvider = Mockery::mock(GoogleProvider::class);
+            $this->googleProvider->shouldReceive('enablePKCE')->andReturnSelf();
             $this->googleProvider->shouldReceive('user')->andReturnUsing(fn () => $this->googleUser);
             $this->googleProvider->shouldReceive('with')->andReturnSelf();
             $this->googleProvider->shouldReceive('redirect')->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
@@ -77,6 +81,7 @@ class GoogleSignInTest extends TestCase
     public function test_an_address_typed_on_the_login_page_is_handed_to_google_as_a_hint(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'anna@example.com', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -87,6 +92,7 @@ class GoogleSignInTest extends TestCase
     public function test_the_way_to_google_asks_for_the_account_and_hints_the_only_domain(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['prompt' => 'select_account', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -192,7 +198,9 @@ class GoogleSignInTest extends TestCase
     public function test_addresses_that_differ_only_in_case_are_not_guessed(): void
     {
         User::factory()->create(['email' => 'anna@example.com']);
-        User::factory()->create(['email' => 'Anna@example.com']);
+        // Addresses are stored in lower case since; an account from before, written differently, past the model
+        $other = User::factory()->create(['email' => 'anna2@example.com']);
+        DB::table('users')->where('id', $other->id)->update(['email' => 'Anna@example.com']);
         $this->googleSays();
 
         $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('warning');
@@ -237,14 +245,37 @@ class GoogleSignInTest extends TestCase
         $this->assertSame(0, $user->socialAccounts()->count());
     }
 
-    public function test_google_replaces_the_code_of_the_authenticator_app(): void
+    public function test_after_google_the_code_from_the_app_is_still_asked_for(): void
     {
-        $user = User::factory()->create(['email' => 'anna@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+        $connected = User::factory()->create(['email' => 'anna@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+        SocialAccount::create(['user_id' => $connected->id, 'provider' => 'google', 'provider_id' => 'g-1', 'email' => 'anna@example.com']);
+        // Connected by the address alone, since the code still has to come
+        $byAddress = User::factory()->create(['email' => 'ben@example.com', 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()]);
+
+        foreach ([[$connected, 'g-1'], [$byAddress, 'g-2']] as [$user, $id]) {
+            $this->flushSession();
+            $this->googleSays($user->email, $id);
+
+            $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('login.id', $user->id);
+            $this->assertGuest();
+            Livewire::test('pages::login')->assertSet('needsCode', true);
+        }
+
+        $this->assertTrue($byAddress->socialAccounts()->where('provider_id', 'g-2')->exists());
+    }
+
+    public function test_an_account_with_a_passkey_and_no_code_is_not_connected_by_its_address(): void
+    {
+        $user = User::factory()->create(['email' => 'anna@example.com']);
+        $passkey = new Passkey(['name' => 'Laptop', 'credential_id' => 'cred-anna', 'credential' => ['id' => 'x']]);
+        $passkey->user()->associate($user);
+        $passkey->save();
         $this->googleSays();
 
-        $this->get(route('auth.google.callback'))->assertRedirect(route('projects.index'));
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('warning');
 
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
+        $this->assertSame(0, SocialAccount::count());
     }
 
     public function test_stay_signed_in_carries_through_google_only_when_asked_for(): void
@@ -259,20 +290,41 @@ class GoogleSignInTest extends TestCase
         $this->get(route('auth.google.callback'))->assertRedirect(route('projects.index'))->assertCookieMissing(Auth::guard()->getRecallerName());
     }
 
+    public function test_the_way_to_google_uses_pkce(): void
+    {
+        $location = $this->get(route('auth.google.redirect'))->assertRedirect()->headers->get('Location');
+
+        parse_str((string) parse_url((string) $location, PHP_URL_QUERY), $query);
+        $this->assertSame('S256', $query['code_challenge_method'] ?? null);
+        $this->assertNotEmpty($query['code_challenge'] ?? null);
+    }
+
+    public function test_connecting_starts_only_from_the_profile_not_from_a_link_elsewhere(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->withSession(['auth.password_confirmed_at' => Carbon::now()->getTimestamp()])
+            ->get(route('auth.google.link'))
+            ->assertRedirect(route('profile', ['tab' => 'security']))
+            ->assertSessionHas('warning')
+            ->assertSessionMissing('sso.link');
+    }
+
     public function test_connecting_from_the_profile_hints_the_address_of_the_account(): void
     {
         $user = User::factory()->create(['email' => 'Anna@Example.com']);
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'anna@example.com', 'hl' => app()->getLocale()])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get(route('auth.google.link'))->assertRedirect('https://accounts.google.com/o/oauth2/auth');
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => Carbon::now()->getTimestamp(), 'sso.link_requested' => true])->get(route('auth.google.link'))->assertRedirect('https://accounts.google.com/o/oauth2/auth');
     }
 
     public function test_the_domain_hint_gives_way_to_an_address_of_another_domain(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['login_hint' => 'foo@gmail.com', 'hl' => app()->getLocale()])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -283,6 +335,7 @@ class GoogleSignInTest extends TestCase
     public function test_odd_values_in_the_way_to_google_do_not_break_it(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('with')->once()->with(['prompt' => 'select_account', 'hl' => app()->getLocale(), 'hd' => 'example.com'])->andReturnSelf();
         $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
@@ -315,7 +368,7 @@ class GoogleSignInTest extends TestCase
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'g-old', 'email' => 'x@example.com']);
         $this->googleSays('anna@gmail.com', 'g-new', ['hd' => null]);
 
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get(route('auth.google.link'));
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => Carbon::now()->getTimestamp(), 'sso.link_requested' => true])->get(route('auth.google.link'));
         $this->actingAs($user)->get(route('auth.google.callback'))->assertSessionHas('warning');
 
         $this->assertSame('g-old', $user->socialAccounts()->firstOrFail()->provider_id);
@@ -324,6 +377,7 @@ class GoogleSignInTest extends TestCase
     public function test_a_failed_return_from_google_leads_back_to_the_login_page(): void
     {
         $provider = Mockery::mock(GoogleProvider::class);
+        $provider->shouldReceive('enablePKCE')->andReturnSelf();
         $provider->shouldReceive('user')->andThrow(new InvalidStateException);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
@@ -336,7 +390,7 @@ class GoogleSignInTest extends TestCase
         $user = User::factory()->create(['email' => 'anna@private.net']);
         $this->googleSays('anna@gmail.com', 'g-7', ['hd' => null]);
 
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get(route('auth.google.link'))->assertRedirect('https://accounts.google.com/o/oauth2/auth');
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => Carbon::now()->getTimestamp(), 'sso.link_requested' => true])->get(route('auth.google.link'))->assertRedirect('https://accounts.google.com/o/oauth2/auth');
         $this->actingAs($user)->get(route('auth.google.callback'))->assertRedirect(route('profile', ['tab' => 'security']))->assertSessionHas('status');
 
         $this->assertSame('g-7', $user->socialAccounts()->firstOrFail()->provider_id);
@@ -350,7 +404,7 @@ class GoogleSignInTest extends TestCase
         $second = User::factory()->create();
         $this->googleSays('x@example.com', 'g-7');
 
-        $this->actingAs($second)->withSession(['auth.password_confirmed_at' => time()])->get(route('auth.google.link'));
+        $this->actingAs($second)->withSession(['auth.password_confirmed_at' => Carbon::now()->getTimestamp(), 'sso.link_requested' => true])->get(route('auth.google.link'));
         $this->actingAs($second)->get(route('auth.google.callback'))->assertRedirect(route('profile', ['tab' => 'security']))->assertSessionHas('warning');
 
         $this->assertSame(0, $second->socialAccounts()->count());
@@ -388,7 +442,8 @@ class GoogleSignInTest extends TestCase
 
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'g-1', 'email' => 'anna@example.com']);
 
-        session(['auth.password_confirmed_at' => time()]);
+        session(['auth.password_confirmed_at' => Carbon::now()
+            ->getTimestamp()]);
         Livewire::actingAs($user)->test('google-account')->assertSee('Verbunden: anna@example.com')->call('disconnect')->assertSee('Google-Konto verbinden');
         $this->assertSame(0, $user->socialAccounts()->count());
 
@@ -413,14 +468,17 @@ class GoogleSignInTest extends TestCase
         session()->forget('auth.password_confirmed_at');
         Livewire::actingAs($user)->test('google-account')->call('connect')->assertHasErrors('password')->assertNoRedirect();
         Livewire::actingAs($user)->test('google-account')->set('password', 'geheim-1234')->call('connect')->assertRedirect(route('auth.google.link'));
+        $this->assertTrue(session('sso.link_requested'));
     }
 
     public function test_the_link_to_google_needs_a_recent_confirmation_of_the_password(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('auth.google.link'))->assertRedirect(route('profile', ['tab' => 'security']))->assertSessionHas('warning');
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time() - 20000])->get(route('auth.google.link'))->assertRedirect(route('profile', ['tab' => 'security']));
+        $this->actingAs($user)->withSession(['sso.link_requested' => true])->get(route('auth.google.link'))->assertRedirect(route('profile', ['tab' => 'security']))->assertSessionHas('warning');
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => Carbon::now()
+            ->subSeconds(20000)
+            ->getTimestamp(), 'sso.link_requested' => true])->get(route('auth.google.link'))->assertRedirect(route('profile', ['tab' => 'security']));
     }
 
     public function test_the_domains_are_checked_in_lower_case_and_by_their_end(): void
@@ -466,7 +524,8 @@ class GoogleSignInTest extends TestCase
         $card = Livewire::actingAs($user)->test('google-account')->set('password', 'halb-getippt');
         $this->assertFalse($card->get('confirmed'));
 
-        session(['auth.password_confirmed_at' => time()]);
+        session(['auth.password_confirmed_at' => Carbon::now()
+            ->getTimestamp()]);
         $card->dispatch('password-confirmed');
 
         $this->assertTrue($card->get('confirmed'));

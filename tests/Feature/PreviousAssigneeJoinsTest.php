@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class PreviousAssigneeJoinsTest extends TestCase
+final class PreviousAssigneeJoinsTest extends TestCase
 {
     use RefreshDatabase;
 

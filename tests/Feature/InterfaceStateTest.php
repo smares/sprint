@@ -10,7 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-class InterfaceStateTest extends TestCase
+final class InterfaceStateTest extends TestCase
 {
     use RefreshDatabase;
 

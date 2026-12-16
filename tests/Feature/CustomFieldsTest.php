@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CustomFieldsTest extends TestCase
+final class CustomFieldsTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class SubtasksTest extends TestCase
+final class SubtasksTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -164,6 +164,8 @@ class SubtasksTest extends TestCase
             ->set('parentId', (string) $foreign->id)
             ->call('save')
             ->assertHasErrors('parentId');
+
+        $this->assertNull($task->fresh()->parent_id);
     }
 
     public function test_deleting_a_task_deletes_its_subtasks(): void
@@ -175,7 +177,7 @@ class SubtasksTest extends TestCase
         Livewire::test('pages::tasks.show', ['task' => $root])->call('delete');
 
         $this->assertDatabaseMissing('tasks', ['id' => $grandchild->id]);
-        $this->assertDatabaseCount('tasks', 0);
+        $this->assertDatabaseEmpty('tasks');
     }
 
     public function test_list_and_board_show_only_top_level_tasks_with_progress(): void

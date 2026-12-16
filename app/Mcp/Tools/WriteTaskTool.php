@@ -102,7 +102,7 @@ abstract class WriteTaskTool extends SprintTool
 
     protected function member(Project $project, string $email): User
     {
-        return $project->eligibleUsers()->where('email', $email)->first()
+        return $project->eligibleUsers()->withEmail($email)->first()
             ?? throw new ToolFailure("\"{$email}\" is not an active member of this project. Use an e-mail address from list-projects.");
     }
 
@@ -146,6 +146,10 @@ abstract class WriteTaskTool extends SprintTool
             /** @var CustomField|null $field */
             $field = $fields->first(fn (CustomField $field) => mb_strtolower($field->name) === mb_strtolower((string) $name))
                 ?? throw new ToolFailure("Unknown field \"{$name}\". Available: ".$fields->pluck('name')->implode(', ').'.');
+
+            if (! is_scalar($value) && $value !== null) {
+                throw new ToolFailure("\"{$field->name}\" takes a single value, not a list or an object.");
+            }
 
             $value = trim((string) ($value ?? ''));
 

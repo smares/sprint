@@ -15,7 +15,8 @@ use Illuminate\Notifications\Notification;
  */
 class AccountCreated extends Notification implements ShouldQueueAfterCommit
 {
-    use BuildsLocalizedMail, Queueable;
+    use BuildsLocalizedMail;
+    use Queueable;
 
     /**
      * @param  string|null  $createdBy  Name of the person who created the account, null if it was done on the server.

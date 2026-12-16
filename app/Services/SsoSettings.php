@@ -88,8 +88,8 @@ class SsoSettings
     {
         // Both or neither: a failure between them must not leave sign-in on with the old domains
         DB::transaction(function () use ($enabled, $domains): void {
-            Setting::query()->updateOrCreate(['key' => self::ENABLED], ['value' => $enabled]);
-            Setting::query()->updateOrCreate(['key' => self::DOMAINS], ['value' => collect($domains)->map(fn (string $domain) => Str::lower($domain))->unique()->values()->all()]);
+            Setting::updateOrCreate(['key' => self::ENABLED], ['value' => $enabled]);
+            Setting::updateOrCreate(['key' => self::DOMAINS], ['value' => collect($domains)->map(fn (string $domain) => Str::lower($domain))->unique()->values()->all()]);
         });
 
         $this->values = null;
@@ -97,7 +97,7 @@ class SsoSettings
 
     private function value(string $key, mixed $default): mixed
     {
-        $this->values ??= Setting::query()->whereKey([self::ENABLED, self::DOMAINS])->pluck('value', 'key')->all();
+        $this->values ??= Setting::whereKey([self::ENABLED, self::DOMAINS])->pluck('value', 'key')->all();
 
         return $this->values[$key] ?? $default;
     }

@@ -590,14 +590,14 @@ class Task extends Model
     }
 
     /**
-     * Remove the stored files of this task and all its subtasks; the rows go with the task itself.
+     * Remove the stored files of this task and all its subtasks once the deletion is committed; the rows go with the task itself.
      *
      * @param  list<int>  $taskIds  This task and all its subtasks.
      */
     private function deleteAttachmentFiles(array $taskIds): void
     {
         foreach (array_chunk($taskIds, 500) as $chunk) {
-            Storage::disk()->delete(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
+            Attachment::deleteFilesAfterCommit(Attachment::whereIn('task_id', $chunk)->pluck('path')->all());
         }
     }
 
@@ -637,7 +637,8 @@ class Task extends Model
         try {
             return $this->attachments()->create([
                 'user_id' => auth()->id(),
-                'name' => $file->getClientOriginalName(),
+                // What the browser says is the name: no folders or control characters, at most 255 characters (as over MCP)
+                'name' => Attachment::cleanName($file->getClientOriginalName()),
                 'path' => $path,
                 'mime_type' => $file->getMimeType(),
                 'size' => $file->getSize(),
@@ -751,7 +752,7 @@ class Task extends Model
 
     public function reactionOwner(): ?User
     {
-        return User::query()->find($this->creator_id);
+        return User::find($this->creator_id);
     }
 
     public function reactionTask(): self
@@ -1022,7 +1023,7 @@ class Task extends Model
         $assigneeId = $attributes['assignee_id'];
         unset($attributes['assignee_id']);
 
-        $this->assignTo($assigneeId === null ? null : User::query()->find($assigneeId), $attributes);
+        $this->assignTo($assigneeId === null ? null : User::find($assigneeId), $attributes);
     }
 
     /**
@@ -1104,8 +1105,7 @@ class Task extends Model
             $level = collect();
 
             foreach (array_chunk($frontier, 500) as $parentIds) {
-                $level = $level->concat(self::query()
-                    ->whereIn('parent_id', $parentIds)
+                $level = $level->concat(self::whereIn('parent_id', $parentIds)
                     ->withoutSections()
                     ->get(['id', 'parent_id', 'completed_at']));
             }
@@ -1308,7 +1308,7 @@ class Task extends Model
     protected function scopeVisibleTo(Builder $query, User $user): void
     {
         if (! $user->is_admin) {
-            $query->whereIn('tasks.project_id', Project::query()->visibleTo($user)->select('projects.id'));
+            $query->whereIn('tasks.project_id', Project::visibleTo($user)->select('projects.id'));
         }
     }
 
@@ -1417,6 +1417,7 @@ class Task extends Model
      */
     protected function positionSiblings(): Builder
     {
+        // query(), not a static call: it keeps the builder typed to this very class (Builder<static>)
         return static::query()->where('project_id', $this->project_id)->where('parent_id', $this->parent_id);
     }
 }

@@ -57,6 +57,15 @@ class DateService
     }
 
     /**
+     * Today's calendar day where the person is, as the days of a calendar or timeline are built: midnight in the
+     * application's time zone, so that isSameDay() compares the day and not the moment.
+     */
+    public static function calendarToday(?User $viewer = null): Carbon
+    {
+        return self::parseIsoDate(self::today($viewer)->toDateString()) ?? today();
+    }
+
+    /**
      * A calendar day (due date, start date) as words relative to today: "Today", "Yesterday", "Tomorrow", "The day after
      * tomorrow", "In 3 days", "3 days ago" in the person's language, up to a week away; null beyond, where the date
      * itself reads better. Both days count as plain dates (compared at midnight UTC, which has no summer time), so

@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
-class LayoutTest extends TestCase
+final class LayoutTest extends TestCase
 {
     use RefreshDatabase;
 

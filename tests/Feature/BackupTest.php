@@ -17,7 +17,7 @@ use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
 
-class BackupTest extends TestCase
+final class BackupTest extends TestCase
 {
     // SQLite refuses VACUUM INTO inside a transaction, so no RefreshDatabase here
     use DatabaseMigrations;

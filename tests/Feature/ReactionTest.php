@@ -18,7 +18,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ReactionTest extends TestCase
+final class ReactionTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -96,13 +96,13 @@ class ReactionTest extends TestCase
     public function test_only_people_who_may_edit_react_and_only_in_this_task(): void
     {
         $this->page($this->viewer)->call('react', 'task', $this->task->id, '👍')->assertForbidden();
-        $this->assertSame(0, Reaction::query()->count());
+        $this->assertSame(0, Reaction::count());
 
         $foreign = Comment::factory()->create();
         $this->page($this->bernd)->call('react', 'comment', $foreign->id, '👍')->assertNotFound();
         $this->page($this->bernd)->call('react', 'task', $this->task->id, 'poop');
         $this->page($this->bernd)->call('react', 'project', $this->task->id, '❤️')->assertNotFound();
-        $this->assertSame(0, Reaction::query()->count());
+        $this->assertSame(0, Reaction::count());
     }
 
     public function test_any_single_emoji_works_and_other_input_is_turned_down(): void
@@ -119,7 +119,7 @@ class ReactionTest extends TestCase
         }
 
         $this->assertSame('🏴󠁧󠁢󠁥󠁮󠁧󠁿', $this->task->reactions()->sole()->emoji);
-        $this->assertSame(1, Reaction::query()->count());
+        $this->assertSame(1, Reaction::count());
     }
 
     public function test_emoji_normalize_accepts_exactly_one_emoji(): void
@@ -213,10 +213,10 @@ class ReactionTest extends TestCase
         $this->task->toggleReaction($this->bernd, '❤️');
 
         $comment->delete();
-        $this->assertSame(1, Reaction::query()->count());
+        $this->assertSame(1, Reaction::count());
 
         $this->task->delete();
-        $this->assertSame(0, Reaction::query()->count());
+        $this->assertSame(0, Reaction::count());
     }
 
     public function test_deleting_a_task_also_removes_the_reactions_of_its_comments_and_subtasks(): void
@@ -232,7 +232,7 @@ class ReactionTest extends TestCase
 
         $this->task->delete();
 
-        $this->assertSame(['🎉'], Reaction::query()->pluck('emoji')->all());
+        $this->assertSame(['🎉'], Reaction::pluck('emoji')->all());
     }
 
     public function test_deleting_a_project_removes_all_its_reactions(): void
@@ -243,7 +243,7 @@ class ReactionTest extends TestCase
 
         $this->task->project->delete();
 
-        $this->assertSame(['🎉'], Reaction::query()->pluck('emoji')->all());
+        $this->assertSame(['🎉'], Reaction::pluck('emoji')->all());
     }
 
     public function test_the_emoji_menu_is_only_built_when_opened(): void

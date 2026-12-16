@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskNotificationsTest extends TestCase
+final class TaskNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

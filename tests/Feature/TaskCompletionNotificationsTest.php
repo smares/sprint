@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-class TaskCompletionNotificationsTest extends TestCase
+final class TaskCompletionNotificationsTest extends TestCase
 {
     use RefreshDatabase;
 

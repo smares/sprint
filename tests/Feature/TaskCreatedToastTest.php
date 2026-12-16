@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class TaskCreatedToastTest extends TestCase
+final class TaskCreatedToastTest extends TestCase
 {
     use RefreshDatabase;
 

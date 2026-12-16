@@ -117,8 +117,10 @@ new class extends Component
                 @if ($this->tasks->isNotEmpty())
                     <div class="[&:not(:has([data-flux-command-item]:not([data-hidden])))]:hidden">
                         <div class="px-2 pb-1 pt-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Tasks') }}</div>
+                        {{-- The search found these in descriptions, comments and attachments too; the query as keywords keeps Flux's own
+                             filter, which reads only the text shown, from hiding them --}}
                         @foreach ($this->tasks as $task)
-                            <flux:command.item wire:key="task-{{ $task->id }}" icon="check-circle" x-on:click="Livewire.navigate('{{ route(auth()->user()->projectRoute($task->project_id), ['project' => $task->project_id, 'task' => $task->id]) }}')">
+                            <flux:command.item wire:key="task-{{ $task->id }}" icon="check-circle" keywords="{{ $query }}" x-on:click="Livewire.navigate('{{ route(auth()->user()->projectRoute($task->project_id), ['project' => $task->project_id, 'task' => $task->id]) }}')">
                                 <span class="truncate">{{ $task->title }}</span>
                                 <span class="ms-2 shrink-0 text-xs text-zinc-400">{{ $task->project->name }}</span>
                             </flux:command.item>

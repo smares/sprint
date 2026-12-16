@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Notifications\ResetPassword;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,7 @@ use Laravel\Passkeys\Passkey;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class PasswordResetTest extends TestCase
+final class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -79,7 +80,8 @@ class PasswordResetTest extends TestCase
     public function test_the_link_sets_a_new_password_and_signs_out_everywhere(): void
     {
         config(['session.driver' => 'database']);
-        DB::table('sessions')->insert(['id' => 'alt', 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => time()]);
+        DB::table('sessions')->insert(['id' => 'alt', 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => Carbon::now()
+            ->getTimestamp()]);
         $this->user->createToken('Laptop');
         $token = Password::broker()->createToken($this->user);
 

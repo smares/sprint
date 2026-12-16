@@ -11,11 +11,11 @@ use App\Notifications\VerifyNewEmail;
 use App\Services\LocaleService;
 use App\Services\PushService;
 use Carbon\CarbonInterface;
-use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,8 +37,12 @@ use SensitiveParameter;
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'interface'])]
 class User extends Authenticatable implements HasLocalePreference, PasskeyUser
 {
-    /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasPushSubscriptions, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasApiTokens;
+    use HasFactory;
+    use HasPushSubscriptions;
+    use Notifiable;
+    use PasskeyAuthenticatable;
+    use TwoFactorAuthenticatable;
 
     /** How often a change of the interface state is tried again when another request wrote the row meanwhile. */
     private const int INTERFACE_WRITE_ATTEMPTS = 10;
@@ -127,7 +131,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     public function markTaskNotificationsRead(int $taskId): int
     {
         // The text search only narrows the rows (the id may also stand inside another number); the exact check is made in PHP
-        $ids = $this->unreadNotifications()->where('data', 'like', '%"task_id":'.$taskId.'%')->get(['id', 'data'])
+        $ids = $this->unreadNotifications()->whereLike('data', '%"task_id":'.$taskId.'%')->get(['id', 'data'])
             ->filter(fn ($entry) => (int) ($entry->data['task_id'] ?? 0) === $taskId && ! str_ends_with((string) ($entry->data['kind'] ?? ''), '_many'))
             ->pluck('id');
 
@@ -424,6 +428,41 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     }
 
     /**
+     * An e-mail address as it is stored and looked up: without surrounding spaces and in lower case, so that
+     * "Max@Firma.de" and "max@firma.de" are the same person.
+     */
+    public static function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    /**
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $value): string => self::normalizeEmail($value));
+    }
+
+    /**
+     * @return Attribute<?string, ?string>
+     */
+    protected function pendingEmail(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => $value === null ? null : self::normalizeEmail($value));
+    }
+
+    /**
+     * The person with this address, however it is written.
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function scopeWithEmail(Builder $query, string $email): void
+    {
+        $query->where('email', self::normalizeEmail($email));
+    }
+
+    /**
      * People who can still sign in and be assigned work.
      *
      * @param  Builder<static>  $query
@@ -552,7 +591,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     {
         return $this->is_admin
             && $this->isActive()
-            && ! self::query()->active()->where('is_admin', true)->whereKeyNot($this->getKey())->exists();
+            && ! self::active()->where('is_admin', true)->whereKeyNot($this->getKey())->exists();
     }
 
     /**

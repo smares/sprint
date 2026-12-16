@@ -43,7 +43,8 @@ new class extends Component
     #[Computed]
     public function notifications(): LengthAwarePaginator
     {
-        return auth()->user()->notifications()->paginate(30);
+        // Newest first (the relation's order), and the id after it: entries of the same second keep one order across pages
+        return auth()->user()->notifications()->orderByDesc('id')->paginate(30);
     }
 
     /**

@@ -13,8 +13,7 @@ class PruneNotifications extends Command
 {
     public function handle(): int
     {
-        $deleted = DatabaseNotification::query()
-            ->whereNotNull('read_at')
+        $deleted = DatabaseNotification::whereNotNull('read_at')
             ->where('read_at', '<', now()->subDays((int) config('sprint.keep_read_notifications_days')))
             ->delete();
 

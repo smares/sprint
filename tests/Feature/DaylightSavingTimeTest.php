@@ -24,7 +24,7 @@ use Tests\TestCase;
  * The application runs in Europe/Berlin; the clocks went forward on 2027-03-28 (02:00 to 03:00, a 23-hour day) and
  * back on 2026-10-25 (03:00 to 02:00, a 25-hour day). Nothing may be swallowed or happen twice on those days.
  */
-class DaylightSavingTimeTest extends TestCase
+final class DaylightSavingTimeTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -85,7 +85,7 @@ class DaylightSavingTimeTest extends TestCase
         $runs = 0;
 
         for ($moment = $this->at($day)->utc(), $end = $this->at($day)->addDay()->utc(); $moment < $end; $moment->addMinute()) {
-            Carbon::setTestNow($moment->copy());
+            $this->travelTo($moment->copy());
             $runs += $event->isDue($this->app) && $event->filtersPass($this->app) ? 1 : 0;
         }
 
@@ -134,7 +134,7 @@ class DaylightSavingTimeTest extends TestCase
         $ran = [];
 
         for ($moment = $this->at('2027-03-28')->utc(), $end = $this->at('2027-03-28')->addDay()->utc(); $moment < $end; $moment->addMinute()) {
-            Carbon::setTestNow($moment->copy());
+            $this->travelTo($moment->copy());
 
             if ($event->isDue($this->app) && $event->filtersPass($this->app)) {
                 $ran[] = $moment->copy()->setTimezone('Europe/Berlin')->format('H:i');
@@ -151,7 +151,7 @@ class DaylightSavingTimeTest extends TestCase
         $schedule = new Schedule('Europe/Berlin');
         $schedule->call(function () use (&$ran): void {
             $ran[] = 'first';
-            Carbon::setTestNow(now()->addSeconds(65));
+            $this->travelTo(now()->addSeconds(65));
         })->dailyAt('08:00')->name('first')->when(ScheduleGuard::once('first', '08:00'));
         $schedule->call(function () use (&$ran): void {
             $ran[] = 'second';

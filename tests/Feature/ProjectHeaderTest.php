@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class ProjectHeaderTest extends TestCase
+final class ProjectHeaderTest extends TestCase
 {
     use RefreshDatabase;
 

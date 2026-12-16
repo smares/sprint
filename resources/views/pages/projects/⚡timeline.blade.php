@@ -60,7 +60,7 @@ new class extends Component
     #[Computed]
     public function start(): Carbon
     {
-        return (DateService::parseIsoDate($this->from) ?? now())->startOfWeek()->startOfDay();
+        return (DateService::parseIsoDate($this->from) ?? DateService::calendarToday(auth()->user()))->startOfWeek()->startOfDay();
     }
 
     #[Computed]
@@ -89,7 +89,7 @@ new class extends Component
     public function today(): void
     {
         $this->selected = [];
-        $this->from = now()->startOfWeek()->toDateString();
+        $this->from = DateService::calendarToday(auth()->user())->startOfWeek()->toDateString();
         unset($this->start, $this->end, $this->rows, $this->outside);
     }
 
@@ -211,7 +211,9 @@ new class extends Component
     </div>
 
     @php($days = collect(range(0, $this::DAYS - 1))->map(fn ($offset) => $this->start->copy()->addDays($offset)))
-    @php($todayColumn = now()->between($this->start, $this->end->copy()->endOfDay()) ? (int) $this->start->diffInDays(now()->startOfDay()) + 1 : null)
+    @php($today = \App\Services\DateService::calendarToday(auth()->user()))
+    {{-- Today where the person is, not where the server is --}}
+    @php($todayColumn = $today->between($this->start, $this->end->copy()->endOfDay()) ? (int) $this->start->diffInDays($today) + 1 : null)
 
     @if ($this->rows->isEmpty())
         <x-empty-state icon="calendar-days" :heading="__('No dates in these weeks')" :text="__('Tasks show here once they have a due or start date.')" />
@@ -226,7 +228,7 @@ new class extends Component
                                 <div wire:key="head-{{ $day->toDateString() }}" @class([
                                     'py-1 text-center text-xs leading-tight',
                                     'bg-zinc-100 dark:bg-zinc-800' => $day->isWeekend(),
-                                    'font-bold text-highlight-content' => $day->isToday(),
+                                    'font-bold text-highlight-content' => $day->isSameDay($today),
                                 ])>
                                     @if ($day->day === 1 || $loop->first)
                                         <div class="whitespace-nowrap font-semibold">{{ $day->isoFormat('MMM') }}</div>

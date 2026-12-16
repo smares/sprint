@@ -13,7 +13,7 @@ class MakeUserAdmin extends Command
 {
     public function handle(): int
     {
-        $user = User::where('email', $this->argument('email'))->first();
+        $user = User::withEmail($this->argument('email'))->first();
 
         if ($user === null) {
             $this->components->error('There is no user with this email address.');

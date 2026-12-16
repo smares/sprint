@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class CommandPaletteTest extends TestCase
+final class CommandPaletteTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -181,6 +181,15 @@ class CommandPaletteTest extends TestCase
             ->assertSee('Angebot schreiben')
             ->assertSeeHtml(e(route('projects.show', ['project' => $project->id, 'task' => $task->id])) ?: '')
             ->assertSee('Alle Ergebnisse für „angeb“ anzeigen');
+    }
+
+    public function test_tasks_found_beyond_their_title_carry_the_query_so_the_browser_keeps_them(): void
+    {
+        Task::factory()->for($this->project('Website'))->create(['title' => 'Angebot schreiben', 'description' => 'Rechnung beilegen']);
+
+        Livewire::test('command-palette')->set('query', 'rechnung')
+            ->assertSee('Angebot schreiben')
+            ->assertSeeHtml('keywords="rechnung"');
     }
 
     public function test_only_tasks_from_visible_projects_are_offered(): void

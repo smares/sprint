@@ -240,8 +240,7 @@ trait SortsTasks
             return [];
         }
 
-        $value = CustomFieldValue::query()
-            ->where('custom_field_values.custom_field_id', $field->id)
+        $value = CustomFieldValue::where('custom_field_values.custom_field_id', $field->id)
             ->whereColumn('custom_field_values.task_id', 'tasks.id');
 
         match ($field->type) {

@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class DuplicateTaskTest extends TestCase
+final class DuplicateTaskTest extends TestCase
 {
     use RefreshDatabase;
 

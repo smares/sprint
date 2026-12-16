@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class SidebarTest extends TestCase
+final class SidebarTest extends TestCase
 {
     use RefreshDatabase;
 

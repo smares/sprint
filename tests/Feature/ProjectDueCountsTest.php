@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ProjectDueCountsTest extends TestCase
+final class ProjectDueCountsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -82,7 +82,7 @@ class ProjectDueCountsTest extends TestCase
 
         $this->travelTo(now()->setTime(23, 30));
 
-        $this->assertSame(['Gestern fällig'], Task::query()->overdue()->pluck('title')->all());
-        $this->assertSame(['Heute fällig'], Task::query()->dueSoon()->pluck('title')->all());
+        $this->assertSame(['Gestern fällig'], Task::overdue()->pluck('title')->all());
+        $this->assertSame(['Heute fällig'], Task::dueSoon()->pluck('title')->all());
     }
 }

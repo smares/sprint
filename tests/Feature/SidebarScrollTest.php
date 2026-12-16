@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-class SidebarScrollTest extends TestCase
+final class SidebarScrollTest extends TestCase
 {
     public function test_the_sidebar_never_scrolls_sideways_and_the_collapsed_one_shows_no_scrollbar(): void
     {

@@ -17,10 +17,9 @@ class SendDailyDigest extends Command
     {
         $sent = 0;
 
-        User::query()
-            ->active()
+        User::active()
             ->where('digest_enabled', true)
-            ->when($this->option('user'), fn ($users, string $email) => $users->where('email', $email))
+            ->when($this->option('user'), fn ($users, string $email) => $users->withEmail($email))
             ->each(function (User $user) use ($digest, &$sent): void {
                 // No summary mails during an absence or a quiet time
                 if (! $user->acceptsNotificationsNow()) {

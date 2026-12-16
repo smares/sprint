@@ -30,6 +30,9 @@ final class TeamsAndUsersTest extends TestCase
         $this->appAdmin = User::factory()->admin()->create();
         $this->member = User::factory()->create();
         $this->project = Project::factory()->create(['name' => 'Teamprojekt']);
+
+        // The actions on the users page need the password confirmed; UserAdminConfirmationTest checks the lock itself
+        session(['auth.password_confirmed_at' => now()->getTimestamp()]);
     }
 
     public function test_a_team_gives_all_its_people_access_with_the_team_role(): void
@@ -169,7 +172,7 @@ final class TeamsAndUsersTest extends TestCase
         Livewire::test('pages::admin.users')
             ->set('name', 'Chefin')
             ->set('email', 'chefin@example.com')
-            ->set('password', 'mein-passwort')
+            ->set('newPassword', 'mein-passwort')
             ->set('makeAdmin', true)
             ->call('create')
             ->assertHasNoErrors();
@@ -194,9 +197,9 @@ final class TeamsAndUsersTest extends TestCase
         Livewire::test('pages::admin.users')
             ->set('name', 'X')
             ->set('email', 'x@example.com')
-            ->set('password', 'kurz')
+            ->set('newPassword', 'kurz')
             ->call('create')
-            ->assertHasErrors(['password' => 'min']);
+            ->assertHasErrors(['newPassword' => 'min']);
     }
 
     public function test_admin_flag_can_be_toggled_but_not_for_yourself(): void

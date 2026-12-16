@@ -899,6 +899,7 @@
     "Unlock": "Freischalten",
     "Unlocked until :time": "Freigeschaltet bis :time Uhr",
     "Unlocked until :time – until then you can change everything in this group.": "Freigeschaltet bis :time Uhr – so lange kannst du alles in dieser Gruppe ändern.",
+    "Unlocks administrator rights, new passwords, resetting second factors and deactivating for :hours hours.": "Schaltet Administratorrechte, neue Passwörter, das Zurücksetzen zweiter Faktoren und das Deaktivieren für :hours Stunden frei.",
     "Unlocks changing two-factor authentication and passkeys for :hours hours.": "Schaltet Zwei-Faktor-Anmeldung und Passkeys für :hours Stunden zum Ändern frei.",
     "unread": "ungelesen",
     "Unsorted": "Unsortiert",

@@ -31,6 +31,9 @@ final class UserDeactivationTest extends TestCase
         $this->admin = User::factory()->admin()->create(['name' => 'Chefin']);
         $this->actingAs($this->admin);
         $this->project = Project::factory()->create();
+
+        // The actions on the users page need the password confirmed; UserAdminConfirmationTest checks the lock itself
+        session(['auth.password_confirmed_at' => now()->getTimestamp()]);
     }
 
     private function member(string $name = 'Mitarbeiter'): User

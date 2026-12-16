@@ -210,6 +210,7 @@ final class SecuritySettingsTest extends TestCase
         $locked->forceFill(['two_factor_confirmed_at' => now()])->save();
         $this->passkeyFor($locked);
 
+        session(['auth.password_confirmed_at' => now()->getTimestamp()]);
         Livewire::actingAs($admin)->test('pages::admin.users')->assertSee('Zwei-Faktor und Passkeys zurücksetzen')->call('resetSecondFactors', $locked->id);
 
         $locked->refresh();

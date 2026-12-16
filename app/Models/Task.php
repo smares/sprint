@@ -889,7 +889,7 @@ class Task extends Model
     {
         $muted = $this->notificationMutes()->pluck('users.id');
 
-        $candidates = User::whereIn('id', collect($userIds)->all())->active()->get()
+        $candidates = User::whereKey(collect($userIds)->all())->active()->get()
             ->reject(fn (User $user) => $muted->contains($user->id) || $user->id === $except?->id);
         $viewers = $this->project->viewerIds($candidates);
 

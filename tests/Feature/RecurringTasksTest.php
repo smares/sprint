@@ -46,7 +46,7 @@ class RecurringTasksTest extends TestCase
 
     private function others(Task $task)
     {
-        return Task::where('id', '!=', $task->id)->where('project_id', $this->project->id);
+        return Task::whereKeyNot($task)->where('project_id', $this->project->id);
     }
 
     public function test_finishing_a_recurring_task_creates_the_next_one(): void

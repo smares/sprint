@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -221,7 +222,7 @@ class TaskActivityTest extends TestCase
     public function test_going_to_an_older_comment_loads_it_first_and_scrolls_to_it(): void
     {
         $task = Task::factory()->create();
-        $comments = collect(range(1, 55))->map(function (int $number) use ($task) {
+        $comments = Collection::range(1, 55)->map(function (int $number) use ($task) {
             $this->travelTo(now()->addMinute());
 
             return Comment::factory()->for($task)->create(['user_id' => $this->user->id, 'body' => sprintf('Kommentar %03d', $number)]);

@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 class InterfaceStateTest extends TestCase
@@ -252,7 +253,7 @@ class InterfaceStateTest extends TestCase
         $user = User::factory()->create();
 
         foreach (range(0, 2) as $round) {
-            $columns = collect(range(1, User::INTERFACE_MAX_COLUMNS))->mapWithKeys(fn (int $id) => [$round * 100 + $id => true])->all();
+            $columns = Collection::range(1, User::INTERFACE_MAX_COLUMNS)->mapWithKeys(fn (int $id) => [$round * 100 + $id => true])->all();
             $user->rememberInterface(['mine_board_collapsed' => $columns, 'board_collapsed' => [5 => $columns]]);
         }
 

@@ -29,7 +29,16 @@ class ProjectPolicy
     }
 
     /**
-     * Change the project itself: members and statuses.
+     * Change the set-up the tasks are built on: statuses, tags, fields and automations. Changing them changes tasks too
+     * (a deleted status moves its tasks, merged tags change theirs), so archived projects are read-only here as well.
+     */
+    public function configure(User $user, Project $project): bool
+    {
+        return $project->archived_at === null && $this->manage($user, $project);
+    }
+
+    /**
+     * Change the project itself: its settings, members, archiving and deleting.
      */
     public function manage(User $user, Project $project): bool
     {

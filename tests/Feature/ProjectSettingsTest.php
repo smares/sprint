@@ -110,6 +110,22 @@ final class ProjectSettingsTest extends TestCase
         Livewire::test('pages::projects.show', ['project' => $this->project->fresh()])->call('toggleDone', $task->id)->assertForbidden();
     }
 
+    public function test_the_set_up_the_tasks_are_built_on_is_read_only_in_an_archived_project(): void
+    {
+        $this->project->update(['archived_at' => now()]);
+        $project = $this->project->fresh();
+
+        Livewire::test('project-statuses', ['project' => $project])->assertForbidden();
+        Livewire::test('project-tags', ['project' => $project])->assertForbidden();
+        $this->get(route('projects.fields', $project))->assertForbidden();
+        $this->get(route('projects.automations', $project))->assertForbidden();
+
+        // The project itself stays in the managers' hands: its settings, members, restoring and deleting
+        $this->settings()->assertOk();
+        $this->get(route('projects.members', $project))->assertOk();
+        $this->get(route('projects.show', $project))->assertOk();
+    }
+
     public function test_an_archived_project_can_be_restored(): void
     {
         $this->project->update(['archived_at' => now()]);

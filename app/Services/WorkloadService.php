@@ -54,12 +54,11 @@ class WorkloadService
     public function forPeople(Collection $people, User $viewer): array
     {
         $weeks = $this->weeks();
-        $tasks = Task::query()
-            ->visibleTo($viewer)
+        $tasks = Task::visibleTo($viewer)
             ->open()
             ->withoutSections()
             ->whereIn('assignee_id', $people->modelKeys())
-            ->whereIn('project_id', Project::query()->whereNull('archived_at')->select('id'));
+            ->whereIn('project_id', Project::whereNull('archived_at')->select('id'));
 
         // 0 for overdue, then 1 to WEEKS for the week the due date falls into (compared with the day after, as the
         // column may hold a time of midnight)
@@ -85,7 +84,7 @@ class WorkloadService
             [...$bindings, ...$bindings],
         );
 
-        $firstTasks = DB::query()->fromSub($ranked, 'ranked')
+        $firstTasks = DB::fromSub($ranked, 'ranked')
             ->where('position', '<=', self::TITLES)
             ->orderBy('position')
             ->get()

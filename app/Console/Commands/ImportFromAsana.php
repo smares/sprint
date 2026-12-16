@@ -270,7 +270,7 @@ class ImportFromAsana extends Command
         foreach ($arguments as $argument) {
             [$gid, $id] = array_pad(explode('=', (string) $argument, 2), 2, null);
 
-            if (! ctype_digit((string) $gid) || ($id !== null && (! ctype_digit($id) || ! Project::query()->whereKey($id)->exists()))) {
+            if (! ctype_digit((string) $gid) || ($id !== null && (! ctype_digit($id) || ! Project::whereKey($id)->exists()))) {
                 $this->components->error("“{$argument}” is not an Asana project id (or GID=ID with an existing project here).");
 
                 return [];
@@ -319,7 +319,7 @@ class ImportFromAsana extends Command
         $email = $this->option('as');
 
         return $email
-            ? User::query()->active()->where('email', $email)->first()
-            : User::query()->active()->where('is_admin', true)->orderBy('id')->first();
+            ? User::active()->where('email', $email)->first()
+            : User::active()->where('is_admin', true)->orderBy('id')->first();
     }
 }

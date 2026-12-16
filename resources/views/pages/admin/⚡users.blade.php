@@ -52,7 +52,7 @@ new class extends Component
     #[Computed]
     public function users(): Collection
     {
-        return User::query()->withCount('passkeys')->orderBy('name')->get();
+        return User::withCount('passkeys')->orderBy('name')->get();
     }
 
     private function fillAdmins(): void

@@ -110,7 +110,7 @@ new class extends Component
             return null;
         }
 
-        return Task::query()->visibleTo(auth()->user())->withoutSections()->find((int) $this->openTaskId);
+        return Task::visibleTo(auth()->user())->withoutSections()->find((int) $this->openTaskId);
     }
 };
 ?>

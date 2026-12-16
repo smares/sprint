@@ -21,8 +21,7 @@ new class extends Component
         // The numbers on the cards count from the day of the person, like the due date chips
         $today = DateService::today(auth()->user());
 
-        return Project::query()
-            ->visibleTo(auth()->user())
+        return Project::visibleTo(auth()->user())
             ->whereNull('archived_at')
             ->withCount([
                 // All numbers on the card count like the list they open: top-level tasks, without section headings
@@ -55,7 +54,7 @@ new class extends Component
 
     public function toggleFavorite(int $projectId): void
     {
-        $project = Project::query()->visibleTo(auth()->user())->findOrFail($projectId);
+        $project = Project::visibleTo(auth()->user())->findOrFail($projectId);
         $favorites = auth()->user()->favoriteProjects();
 
         if ($favorites->whereKey($project->id)->exists()) {
@@ -97,8 +96,7 @@ new class extends Component
     #[Computed]
     public function archivedProjects(): Collection
     {
-        return Project::query()
-            ->visibleTo(auth()->user())
+        return Project::visibleTo(auth()->user())
             ->whereNotNull('archived_at')
             ->orderBy('name')
             ->get(['id', 'name', 'color', 'icon', 'archived_at']);

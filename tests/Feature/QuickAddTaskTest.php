@@ -46,7 +46,7 @@ class QuickAddTaskTest extends TestCase
 
         $this->list()->call('quickAdd', '  Angebot schicken  ')->assertSee('Angebot schicken');
 
-        $task = Task::query()->where('title', 'Angebot schicken')->sole();
+        $task = Task::where('title', 'Angebot schicken')->sole();
         $this->assertSame($this->project->defaultStatus()->id, $task->status_id);
         $this->assertSame($this->editor->id, $task->creator_id);
         $this->assertGreaterThan($existing->position, $task->position);
@@ -59,7 +59,7 @@ class QuickAddTaskTest extends TestCase
         $this->list()->call('quickAdd', '   ')->assertNotDispatched('toast-show');
         $this->list()->call('quickAdd', str_repeat('x', 256))->assertDispatched('toast-show');
 
-        $this->assertSame(0, Task::query()->count());
+        $this->assertSame(0, Task::count());
     }
 
     public function test_only_people_who_may_edit_add_tasks_and_only_editors_see_the_field(): void
@@ -69,7 +69,7 @@ class QuickAddTaskTest extends TestCase
 
         $this->list($viewer)->call('quickAdd', 'Nein')->assertForbidden();
         $this->board($viewer)->call('quickAdd', 'Nein', $this->project->defaultStatus()->id)->assertForbidden();
-        $this->assertSame(0, Task::query()->count());
+        $this->assertSame(0, Task::count());
 
         $this->actingAs($this->editor)->get(route('projects.show', $this->project))->assertOk()->assertSee('Aufgabentitel, dann Enter');
         $this->actingAs($viewer)->get(route('projects.show', $this->project))->assertOk()->assertDontSee('Aufgabentitel, dann Enter');
@@ -84,23 +84,23 @@ class QuickAddTaskTest extends TestCase
         $outsider = User::factory()->create();
 
         $this->list()->set('statusFilter', (string) $progress->id)->call('quickAdd', 'Schon begonnen');
-        $this->assertSame($progress->id, Task::query()->where('title', 'Schon begonnen')->sole()->status_id);
+        $this->assertSame($progress->id, Task::where('title', 'Schon begonnen')->sole()->status_id);
 
         // The done filter does not finish a new task; it is only announced as hidden
         $this->list()->set('doneFilter', 'done')->call('quickAdd', 'Noch offen');
-        $this->assertFalse(Task::query()->where('title', 'Noch offen')->sole()->isDone());
+        $this->assertFalse(Task::where('title', 'Noch offen')->sole()->isDone());
 
         $this->list()->set('assigneeFilter', 'me')->call('quickAdd', 'Meine');
-        $this->assertSame($this->editor->id, Task::query()->where('title', 'Meine')->sole()->assignee_id);
+        $this->assertSame($this->editor->id, Task::where('title', 'Meine')->sole()->assignee_id);
 
         $this->list()->set('assigneeFilter', (string) $other->id)->call('quickAdd', 'Für die andere Person');
-        $this->assertSame($other->id, Task::query()->where('title', 'Für die andere Person')->sole()->assignee_id);
+        $this->assertSame($other->id, Task::where('title', 'Für die andere Person')->sole()->assignee_id);
 
         $this->list()->set('assigneeFilter', (string) $outsider->id)->call('quickAdd', 'Ohne Zugriff');
-        $this->assertNull(Task::query()->where('title', 'Ohne Zugriff')->sole()->assignee_id);
+        $this->assertNull(Task::where('title', 'Ohne Zugriff')->sole()->assignee_id);
 
         $this->list()->set('tagFilter', (string) $tag->id)->call('quickAdd', 'Mit Tag');
-        $this->assertTrue(Task::query()->where('title', 'Mit Tag')->sole()->tags->contains($tag));
+        $this->assertTrue(Task::where('title', 'Mit Tag')->sole()->tags->contains($tag));
     }
 
     public function test_a_task_the_filters_hide_is_announced(): void
@@ -124,7 +124,7 @@ class QuickAddTaskTest extends TestCase
 
         $this->board()->call('quickAdd', 'Neu in Arbeit', $inProgress->id)->assertSee('Neu in Arbeit');
 
-        $task = Task::query()->where('title', 'Neu in Arbeit')->sole();
+        $task = Task::where('title', 'Neu in Arbeit')->sole();
         $this->assertSame($inProgress->id, $task->status_id);
         $this->assertGreaterThan($first->position, $task->position);
     }
@@ -139,7 +139,7 @@ class QuickAddTaskTest extends TestCase
 
         $foreign = Project::factory()->create()->defaultStatus();
         $this->board()->call('quickAdd', 'Fremd', $foreign->id)->assertNotFound();
-        $this->assertSame(0, Task::query()->where('title', 'Fremd')->count());
+        $this->assertSame(0, Task::where('title', 'Fremd')->count());
     }
 
     public function test_every_board_column_offers_the_field_instead_of_the_dialog(): void

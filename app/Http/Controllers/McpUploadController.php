@@ -33,12 +33,11 @@ class McpUploadController extends Controller
         $grant = Cache::get(self::grantKey($key));
         abort_unless(is_array($grant), 404, 'This link is invalid, expired or already used.');
 
-        $user = User::query()->find($grant['user']);
+        $user = User::find($grant['user']);
         abort_unless($user instanceof User && $user->isActive(), 403, 'This link is no longer valid.');
         abort_unless($this->tokenStillAllowsWriting($grant['token'] ?? null), 403, 'The access token of this link is gone, expired or read-only.');
 
-        $task = Task::query()
-            ->withoutSections()
+        $task = Task::withoutSections()
             ->whereHas('project', fn (Builder $projects) => $projects->visibleTo($user))
             ->find($grant['task']);
         abort_if($task === null, 404, 'Task not found.');
@@ -84,7 +83,7 @@ class McpUploadController extends Controller
      */
     private function tokenStillAllowsWriting(mixed $tokenId): bool
     {
-        $token = $tokenId === null ? null : PersonalAccessToken::query()->find($tokenId);
+        $token = $tokenId === null ? null : PersonalAccessToken::find($tokenId);
 
         return $token instanceof PersonalAccessToken && $token->can('write') && ($token->expires_at === null || $token->expires_at->isFuture());
     }

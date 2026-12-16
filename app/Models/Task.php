@@ -751,7 +751,7 @@ class Task extends Model
 
     public function reactionOwner(): ?User
     {
-        return User::query()->find($this->creator_id);
+        return User::find($this->creator_id);
     }
 
     public function reactionTask(): self
@@ -1022,7 +1022,7 @@ class Task extends Model
         $assigneeId = $attributes['assignee_id'];
         unset($attributes['assignee_id']);
 
-        $this->assignTo($assigneeId === null ? null : User::query()->find($assigneeId), $attributes);
+        $this->assignTo($assigneeId === null ? null : User::find($assigneeId), $attributes);
     }
 
     /**
@@ -1308,7 +1308,7 @@ class Task extends Model
     protected function scopeVisibleTo(Builder $query, User $user): void
     {
         if (! $user->is_admin) {
-            $query->whereIn('tasks.project_id', Project::query()->visibleTo($user)->select('projects.id'));
+            $query->whereIn('tasks.project_id', Project::visibleTo($user)->select('projects.id'));
         }
     }
 

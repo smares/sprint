@@ -42,7 +42,7 @@ new class extends Component
         $user = auth()->user();
 
         if ($this->scope === 'all' && $user->is_admin) {
-            return User::query()->active()->orderBy('name')->get();
+            return User::active()->orderBy('name')->get();
         }
 
         if (str_starts_with($this->scope, 'team:') && ($team = $this->teams->firstWhere('id', (int) substr($this->scope, 5)))) {

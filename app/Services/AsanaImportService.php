@@ -563,7 +563,7 @@ class AsanaImportService
     private function createUsers(array $missing): void
     {
         foreach ($missing as $person) {
-            if ($person['email'] === null || User::query()->where('email', $person['email'])->exists()) {
+            if ($person['email'] === null || User::where('email', $person['email'])->exists()) {
                 $this->warn("{$person['name']} has no email address in Asana (or it is taken here), so no account was created.");
 
                 continue;
@@ -1388,7 +1388,7 @@ class AsanaImportService
             }
 
             if ($ids !== []) {
-                Task::query()->find($taskId)?->blockers()->syncWithoutDetaching($ids);
+                Task::find($taskId)?->blockers()->syncWithoutDetaching($ids);
             }
 
             // Set once: what somebody removes from the task in Sprint later is not put back by another run
@@ -1463,7 +1463,7 @@ class AsanaImportService
                 return null;
             }
 
-            $titles[$id] ??= Task::query()->whereKey($id)->value('title');
+            $titles[$id] ??= Task::whereKey($id)->value('title');
 
             return $titles[$id] === null ? null : ['id' => $id, 'title' => (string) $titles[$id]];
         };
@@ -1524,14 +1524,12 @@ class AsanaImportService
 
         // Rows whose task or project is gone are forgotten: it would not be created again otherwise. The mapping is joined
         // rather than listed, as a list of tens of thousands of ids is more than SQLite takes in one query.
-        $this->projectOfTask = Task::query()
-            ->join('asana_imports', fn (JoinClause $join) => $join->on('asana_imports.model_id', '=', 'tasks.id')->where('asana_imports.kind', 'task'))
+        $this->projectOfTask = Task::join('asana_imports', fn (JoinClause $join) => $join->on('asana_imports.model_id', '=', 'tasks.id')->where('asana_imports.kind', 'task'))
             ->pluck('tasks.project_id', 'tasks.id')
             ->map(fn (mixed $id) => (int) $id)
             ->all();
         $this->map['task'] = array_filter($this->map['task'] ?? [], fn (int $id) => isset($this->projectOfTask[$id]));
-        $projects = Project::query()
-            ->join('asana_imports', fn (JoinClause $join) => $join->on('asana_imports.model_id', '=', 'projects.id')->where('asana_imports.kind', 'project'))
+        $projects = Project::join('asana_imports', fn (JoinClause $join) => $join->on('asana_imports.model_id', '=', 'projects.id')->where('asana_imports.kind', 'project'))
             ->pluck('projects.id')
             ->all();
         $this->map['project'] = array_filter($this->map['project'] ?? [], fn (int $id) => in_array($id, $projects, true));

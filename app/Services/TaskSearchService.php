@@ -165,8 +165,7 @@ class TaskSearchService
     {
         $terms = $this->terms($query);
 
-        $tasks = Task::query()
-            ->select('tasks.*')
+        $tasks = Task::select('tasks.*')
             ->withoutSections()
             ->visibleTo($user);
 
@@ -191,8 +190,8 @@ class TaskSearchService
                 $tasks->where(fn (Builder $any) => $any
                     ->whereLike('tasks.title', $like)
                     ->orWhereLike('tasks.description', $like)
-                    ->orWhereIn('tasks.id', Comment::query()->whereLike('body', $like)->select('task_id'))
-                    ->orWhereIn('tasks.id', Attachment::query()->whereLike('name', $like)->select('task_id'))
+                    ->orWhereIn('tasks.id', Comment::whereLike('body', $like)->select('task_id'))
+                    ->orWhereIn('tasks.id', Attachment::whereLike('name', $like)->select('task_id'))
                 );
             }
 

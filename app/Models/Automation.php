@@ -133,7 +133,7 @@ class Automation extends Model
             return true;
         }
 
-        return CustomField::query()->find($this->trigger_value)?->valueEquals((string) $data['value'], $this->trigger_field_value) ?? false;
+        return CustomField::find($this->trigger_value)?->valueEquals((string) $data['value'], $this->trigger_field_value) ?? false;
     }
 
     /**

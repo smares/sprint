@@ -52,8 +52,7 @@ new class extends Component
         $recentIds = collect($user->recentProjectIds())->diff($favoriteIds)->take(self::RECENT_PROJECTS)->values()->all();
         $ids = collect([...$favoriteIds, ...$recentIds, $this->currentProjectId])->filter()->unique()->values()->all();
 
-        $projects = Project::query()
-            ->visibleTo($user)
+        $projects = Project::visibleTo($user)
             ->whereKey($ids)
             ->where(fn (Builder $query) => $query->whereNull('archived_at')->orWhereKey($this->currentProjectId))
             ->get(['id', 'name', 'color', 'icon', 'archived_at']);

@@ -69,8 +69,7 @@ new class extends Component
         $ranked->select('tasks.*')
             ->selectRaw("row_number() over (partition by status_id order by {$order}) as column_rank", $bindings);
 
-        $tasks = Task::query()
-            ->fromSub($ranked, 'tasks')
+        $tasks = Task::fromSub($ranked, 'tasks')
             ->where(function ($query) {
                 foreach ($this->statuses as $status) {
                     $query->orWhere(fn ($column) => $column->where('status_id', $status->id)->where('column_rank', '<=', $this->columnLimit($status->id)));

@@ -84,7 +84,7 @@ class AutomationPageTest extends TestCase
             ['type' => 'notify', 'value' => (string) $this->editor->id],
         ])->set('conditionTag', (string) $tag->id)->call('save')->assertHasNoErrors();
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertSame($this->project->id, $rule->project_id);
         $this->assertSame($this->manager->id, $rule->created_by);
         $this->assertSame(AutomationTrigger::StatusChanged, $rule->trigger);
@@ -144,7 +144,7 @@ class AutomationPageTest extends TestCase
         $page->set('triggerFieldValue', (string) $urgent->id)->call('save')->assertHasNoErrors()
             ->assertSee('Wenn „Priorität“ auf „Dringend“ gesetzt wird');
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertSame(AutomationTrigger::FieldSet, $rule->trigger);
         $this->assertSame($priority->id, $rule->trigger_value);
         $this->assertSame((string) $urgent->id, $rule->trigger_field_value);
@@ -179,7 +179,7 @@ class AutomationPageTest extends TestCase
             ->assertSee('„Aufwand“ auf „2.5“ setzen')
             ->assertSee('„Aufwand“ leeren');
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertEquals([
             ['type' => 'set_field', 'value' => ['field' => $effort->id, 'value' => '2.5']],
             ['type' => 'set_field', 'value' => ['field' => $effort->id, 'value' => null]],
@@ -202,7 +202,7 @@ class AutomationPageTest extends TestCase
 
         $this->fill($page, [['type' => 'notify', 'value' => (string) $outsider->id]])->call('save')->assertHasErrors(['actions.0.value']);
 
-        $this->assertSame(0, Automation::query()->count());
+        $this->assertSame(0, Automation::count());
     }
 
     public function test_every_part_is_checked(): void
@@ -217,7 +217,7 @@ class AutomationPageTest extends TestCase
         $this->fill($page, [['type' => 'delete_everything', 'value' => '1']])->call('save')->assertHasErrors(['actions.0.type']);
         $this->fill($page, [['type' => 'set_assignee', 'value' => '']], 'status_changed', '')->call('save')->assertHasErrors(['triggerValue']);
 
-        $this->assertSame(0, Automation::query()->count());
+        $this->assertSame(0, Automation::count());
     }
 
     public function test_an_assignee_trigger_may_stay_open_and_a_rule_may_remove_the_assignee(): void
@@ -225,7 +225,7 @@ class AutomationPageTest extends TestCase
         $page = $this->page()->call('openForm');
         $this->fill($page, [['type' => 'set_assignee', 'value' => '']], 'assignee_changed', '')->call('save')->assertHasNoErrors();
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertNull($rule->trigger_value);
         $this->assertSame([['type' => 'set_assignee', 'value' => null]], $rule->actions);
     }
@@ -337,7 +337,7 @@ class AutomationPageTest extends TestCase
             ->call('save')->assertHasNoErrors()
             ->assertSee('Wenn die Aufgabe erledigt wird');
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertSame(AutomationTrigger::Completed, $rule->trigger);
         $this->assertNull($rule->trigger_value);
         $this->assertNull($rule->trigger_field_value);
@@ -349,7 +349,7 @@ class AutomationPageTest extends TestCase
         $this->fill($page, [['type' => 'complete', 'value' => '']])->call('save')->assertHasNoErrors()
             ->assertSee('Aufgabe als erledigt markieren');
 
-        $rule = Automation::query()->sole();
+        $rule = Automation::sole();
         $this->assertSame(AutomationTrigger::StatusChanged, $rule->trigger);
         $this->assertSame($this->progress()->id, $rule->trigger_value);
         $this->assertSame([['type' => 'complete', 'value' => null]], $rule->actions);

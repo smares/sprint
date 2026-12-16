@@ -110,7 +110,7 @@ class GoogleAuthController extends Controller
             return $this->failed(null, __('Signing in with Google did not work. Please try again.'));
         }
 
-        $existing = SocialAccount::query()->where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first();
+        $existing = SocialAccount::where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first();
 
         if ($existing !== null && $existing->user_id !== $user->id) {
             return to_route('profile', ['tab' => 'security'])->with('warning', __('This Google account is already connected to another account.'));
@@ -127,12 +127,12 @@ class GoogleAuthController extends Controller
 
     private function signIn(Request $request, GoogleUser $google, string $email, bool $remember): RedirectResponse
     {
-        $user = SocialAccount::query()->where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first()?->user;
+        $user = SocialAccount::where('provider', SocialAccount::GOOGLE)->where('provider_id', $google->getId())->first()?->user;
 
         if ($user === null) {
             // The address alone connects an account only when Google is the one who knows who owns it; anybody else can ask
             // for a confirmation of an address at a domain Google does not manage. Those people connect in their profile.
-            $matches = User::query()->whereRaw('lower(email) = ?', [$email])->limit(2)->get();
+            $matches = User::whereRaw('lower(email) = ?', [$email])->limit(2)->get();
 
             if ($matches->count() > 1) {
                 return $this->failed(null, __('This Google account could not be matched to one account. Please contact an administrator.'));
@@ -162,7 +162,7 @@ class GoogleAuthController extends Controller
         $this->remember($user, $google);
 
         if ($registered) {
-            Notification::send(User::query()->active()->where('is_admin', true)->get(), new AccountRegisteredWithGoogle($user));
+            Notification::send(User::active()->where('is_admin', true)->get(), new AccountRegisteredWithGoogle($user));
         }
 
         Auth::login($user, $remember);
@@ -191,7 +191,7 @@ class GoogleAuthController extends Controller
             $user->forceFill(['email_verified_at' => now()])->save();
         } catch (UniqueConstraintViolationException) {
             // Two returns from Google at once: the other one registered this person first
-            return [User::query()->whereRaw('lower(email) = ?', [$email])->firstOrFail(), false];
+            return [User::whereRaw('lower(email) = ?', [$email])->firstOrFail(), false];
         }
 
         return [$user, true];
@@ -203,10 +203,10 @@ class GoogleAuthController extends Controller
         $email = Str::lower((string) $google->getEmail());
 
         try {
-            SocialAccount::query()->firstOrCreate($keys, ['email' => $email])->update(['email' => $email]);
+            SocialAccount::firstOrCreate($keys, ['email' => $email])->update(['email' => $email]);
         } catch (UniqueConstraintViolationException) {
             // Two returns from Google at once: the other one connected the account first
-            SocialAccount::query()->where($keys)->update(['email' => $email]);
+            SocialAccount::where($keys)->update(['email' => $email]);
         }
     }
 

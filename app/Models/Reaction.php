@@ -29,7 +29,7 @@ class Reaction extends Model
         foreach (array_chunk($taskIds, 500) as $chunk) {
             self::query()->where('reactable_type', (new Task)->getMorphClass())->whereIn('reactable_id', $chunk)->delete();
             self::query()->where('reactable_type', (new Comment)->getMorphClass())
-                ->whereIn('reactable_id', Comment::query()->whereIn('task_id', $chunk)->select('id'))
+                ->whereIn('reactable_id', Comment::whereIn('task_id', $chunk)->select('id'))
                 ->delete();
         }
     }

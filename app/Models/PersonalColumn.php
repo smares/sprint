@@ -59,14 +59,14 @@ class PersonalColumn extends Model
             $placedIds = array_keys($current);
             $orderedIds = static::insertAmongVisible($placedIds, collect($placedIds)->intersect($visibleTaskIds)->values()->all(), $position, $task->getKey());
 
-            PersonalPlacement::query()->updateOrCreate(
+            PersonalPlacement::updateOrCreate(
                 ['user_id' => $this->user_id, 'task_id' => $task->getKey()],
                 ['personal_column_id' => $this->getKey()],
             );
 
             foreach ($orderedIds as $index => $id) {
                 if (($current[$id] ?? null) === null || (int) $current[$id] !== $index) {
-                    PersonalPlacement::query()->where('user_id', $this->user_id)->where('task_id', $id)->update(['position' => $index]);
+                    PersonalPlacement::where('user_id', $this->user_id)->where('task_id', $id)->update(['position' => $index]);
                 }
             }
         });

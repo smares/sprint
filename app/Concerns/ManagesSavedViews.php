@@ -222,7 +222,7 @@ trait ManagesSavedViews
 
         // The project row is locked meanwhile, so two managers at once leave one default, not two
         DB::transaction(function () use ($saved): void {
-            Project::query()->whereKey($this->project->getKey())->lockForUpdate()->first();
+            Project::whereKey($this->project->getKey())->lockForUpdate()->first();
 
             $this->savedViewsQuery()->whereKeyNot($saved->getKey())->where('is_default', true)->update(['is_default' => false]);
             $this->savedViewsQuery()->whereKey($saved->getKey())->update(['is_default' => true]);

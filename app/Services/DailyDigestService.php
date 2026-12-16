@@ -22,13 +22,12 @@ class DailyDigestService
         $today = ($now ?? now())->copy()->startOfDay();
         $until = $today->copy()->addDays(config('sprint.digest_days_ahead'))->endOfDay();
 
-        $tasks = Task::query()
-            ->withoutSections()
+        $tasks = Task::withoutSections()
             ->whereNotNull('due_date')
             ->where('due_date', '<=', $until)
             ->open()
             ->visibleTo($user)
-            ->whereIn('project_id', Project::query()->whereNull('archived_at')->select('id'))
+            ->whereIn('project_id', Project::whereNull('archived_at')->select('id'))
             ->assignedTo($user)
             ->whereNotIn('id', DB::table('task_notification_mutes')->where('user_id', $user->getKey())->select('task_id'))
             ->with('project:id,name')

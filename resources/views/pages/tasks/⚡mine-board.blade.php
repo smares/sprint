@@ -78,13 +78,11 @@ new class extends Component
     #[Computed]
     public function columns(): array
     {
-        $ranked = Task::query()
-            ->fromSub($this->placedTasks(), 'tasks')
+        $ranked = Task::fromSub($this->placedTasks(), 'tasks')
             ->select('tasks.*')
             ->selectRaw('row_number() over (partition by coalesce(board_column, 0) order by board_position, due_date is null, due_date, id) as column_rank');
 
-        $tasks = Task::query()
-            ->fromSub($ranked, 'tasks')
+        $tasks = Task::fromSub($ranked, 'tasks')
             ->where(function (Builder $query) {
                 foreach ($this->columnKeys() as $key) {
                     $query->orWhere(fn (Builder $column) => $column->whereRaw('coalesce(board_column, 0) = ?', [$key])->where('column_rank', '<=', $this->columnLimit($key)));
@@ -108,8 +106,7 @@ new class extends Component
     #[Computed]
     public function columnTotals(): array
     {
-        $counts = Task::query()
-            ->fromSub($this->placedTasks(), 'tasks')
+        $counts = Task::fromSub($this->placedTasks(), 'tasks')
             ->selectRaw('coalesce(board_column, 0) as column_key, count(*) as total')
             ->groupBy('column_key')
             ->pluck('total', 'column_key');
@@ -164,7 +161,7 @@ new class extends Component
         $task = $this->mine()->withoutSections()->findOrFail($taskId);
 
         if ((int) $group === self::UNSORTED) {
-            PersonalPlacement::query()->where('user_id', auth()->id())->where('task_id', $task->getKey())->delete();
+            PersonalPlacement::where('user_id', auth()->id())->where('task_id', $task->getKey())->delete();
         } else {
             $column = auth()->user()->personalColumns()->findOrFail((int) $group);
             $visibleTaskIds = $this->mine()->whereIn('tasks.id', $column->placements()->select('task_id'))->pluck('tasks.id')->all();

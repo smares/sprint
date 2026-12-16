@@ -40,13 +40,13 @@ new class extends Component
     #[Computed]
     public function teams(): Collection
     {
-        return Team::query()->with('users')->withCount('projects')->orderBy('name')->get();
+        return Team::with('users')->withCount('projects')->orderBy('name')->get();
     }
 
     #[Computed]
     public function users(): Collection
     {
-        return User::query()->active()->orderBy('name')->get(['id', 'name', 'email']);
+        return User::active()->orderBy('name')->get(['id', 'name', 'email']);
     }
 
     private function fillNames(): void

@@ -28,13 +28,12 @@ class SendDueReminders extends Command
 
         $sent = 0;
 
-        Task::query()
-            ->withoutSections()
+        Task::withoutSections()
             ->open()
             // A range instead of whereDate(), which wraps the column in a function and cannot use its index
             ->where('due_date', '>=', $tomorrow->toDateString())
             ->where('due_date', '<', $tomorrow->copy()->addDay()->toDateString())
-            ->whereIn('project_id', Project::query()->whereNull('archived_at')->select('id'))
+            ->whereIn('project_id', Project::whereNull('archived_at')->select('id'))
             ->with(['project', 'assignee', 'collaborators', 'notificationMutes'])
             ->chunkById(200, function ($tasks) use (&$sent): void {
                 foreach ($tasks as $task) {

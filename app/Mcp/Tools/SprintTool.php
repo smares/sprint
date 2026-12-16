@@ -36,7 +36,7 @@ abstract class SprintTool extends Tool
 
     protected function visibleProject(User $user, int $projectId): Project
     {
-        return Project::query()->visibleTo($user)->find($projectId)
+        return Project::visibleTo($user)->find($projectId)
             ?? throw new ToolFailure("Project {$projectId} not found.");
     }
 
@@ -45,8 +45,7 @@ abstract class SprintTool extends Tool
      */
     protected function visibleTask(User $user, int $taskId): Task
     {
-        return Task::query()
-            ->withoutSections()
+        return Task::withoutSections()
             ->whereHas('project', fn (Builder $projects) => $projects->visibleTo($user))
             ->find($taskId) ?? throw new ToolFailure("Task {$taskId} not found.");
     }

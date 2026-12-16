@@ -54,8 +54,7 @@ new class extends Component
     #[Computed]
     public function candidates(): Collection
     {
-        return User::query()
-            ->active()
+        return User::active()
             ->whereDoesntHave('projects', fn ($projects) => $projects->whereKey($this->project->getKey()))
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
@@ -70,8 +69,7 @@ new class extends Component
     #[Computed]
     public function teamCandidates(): Collection
     {
-        return Team::query()
-            ->whereDoesntHave('projects', fn ($projects) => $projects->whereKey($this->project->getKey()))
+        return Team::whereDoesntHave('projects', fn ($projects) => $projects->whereKey($this->project->getKey()))
             ->orderBy('name')
             ->get(['id', 'name']);
     }

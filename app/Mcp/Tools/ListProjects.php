@@ -27,8 +27,7 @@ class ListProjects extends SprintTool
 
     protected function perform(Request $request, User $user): Response
     {
-        $projects = Project::query()
-            ->visibleTo($user)
+        $projects = Project::visibleTo($user)
             ->when(! $request->get('include_archived'), fn ($query) => $query->whereNull('archived_at'))
             ->with(['statuses', 'tags', 'customFields.options'])
             ->orderBy('name')
@@ -63,12 +62,12 @@ class ListProjects extends SprintTool
     private function membersByProject(Collection $projects): array
     {
         $ids = $projects->modelKeys();
-        $admins = User::query()->active()->where('is_admin', true)->get(['name', 'email']);
-        $assigned = User::query()->active()
+        $admins = User::active()->where('is_admin', true)->get(['name', 'email']);
+        $assigned = User::active()
             ->join('project_members', 'project_members.user_id', '=', 'users.id')
             ->whereIn('project_members.project_id', $ids)
             ->get(['users.name', 'users.email', 'project_members.project_id'])
-            ->concat(User::query()->active()
+            ->concat(User::active()
                 ->join('team_user', 'team_user.user_id', '=', 'users.id')
                 ->join('project_team', 'project_team.team_id', '=', 'team_user.team_id')
                 ->whereIn('project_team.project_id', $ids)

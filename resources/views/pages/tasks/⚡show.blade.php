@@ -243,11 +243,11 @@ new class extends Component
      */
     private function storedStateRulesChange(AutomationTrigger $trigger): ?array
     {
-        if (! Automation::query()->enabled()->where('project_id', $this->task->project_id)->where('trigger', $trigger)->exists()) {
+        if (! Automation::enabled()->where('project_id', $this->task->project_id)->where('trigger', $trigger)->exists()) {
             return null;
         }
 
-        $task = Task::query()->with(['tags:id', 'collaborators:id', 'fieldValues'])->findOrFail($this->task->getKey());
+        $task = Task::with(['tags:id', 'collaborators:id', 'fieldValues'])->findOrFail($this->task->getKey());
 
         return [
             'status' => $task->status_id,
@@ -1013,7 +1013,7 @@ new class extends Component
         ));
         // Whoever joined while saving (the person who handed the task over, or somebody a rule added) is not undone by the form's list, which
         // was read before; and the assignee is whoever has the task now, which a rule may have changed
-        $assigneeNow = (string) Task::query()->whereKey($this->task->getKey())->value('assignee_id');
+        $assigneeNow = (string) Task::whereKey($this->task->getKey())->value('assignee_id');
         $joinedWhileSaving = array_diff($this->storedCollaboratorIds(), $collaboratorsBefore);
         $collaboratorChanges = $this->task->collaborators()->sync(
             collect($validated['collaboratorIds'])->merge($joinedWhileSaving)->unique()->diff([$assigneeNow])->values()->all()

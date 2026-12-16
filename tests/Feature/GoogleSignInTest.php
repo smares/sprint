@@ -9,6 +9,7 @@ use App\Services\SsoSettings;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Passkeys\Passkey;
@@ -194,7 +195,9 @@ final class GoogleSignInTest extends TestCase
     public function test_addresses_that_differ_only_in_case_are_not_guessed(): void
     {
         User::factory()->create(['email' => 'anna@example.com']);
-        User::factory()->create(['email' => 'Anna@example.com']);
+        // Addresses are stored in lower case since; an account from before, written differently, past the model
+        $other = User::factory()->create(['email' => 'anna2@example.com']);
+        DB::table('users')->where('id', $other->id)->update(['email' => 'Anna@example.com']);
         $this->googleSays();
 
         $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHas('warning');

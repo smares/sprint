@@ -563,7 +563,7 @@ class AsanaImportService
     private function createUsers(array $missing): void
     {
         foreach ($missing as $person) {
-            if ($person['email'] === null || User::where('email', $person['email'])->exists()) {
+            if ($person['email'] === null || User::withEmail($person['email'])->exists()) {
                 $this->warn("{$person['name']} has no email address in Asana (or it is taken here), so no account was created.");
 
                 continue;

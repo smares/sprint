@@ -319,7 +319,7 @@ class ImportFromAsana extends Command
         $email = $this->option('as');
 
         return $email
-            ? User::active()->where('email', $email)->first()
+            ? User::active()->withEmail($email)->first()
             : User::active()->where('is_admin', true)->orderBy('id')->first();
     }
 }

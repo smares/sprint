@@ -15,6 +15,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -424,6 +425,41 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
     public function preferredLocale(): string
     {
         return LocaleService::isSupported($this->locale) ? $this->locale : config('app.locale');
+    }
+
+    /**
+     * An e-mail address as it is stored and looked up: without surrounding spaces and in lower case, so that
+     * "Max@Firma.de" and "max@firma.de" are the same person.
+     */
+    public static function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    /**
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $value): string => self::normalizeEmail($value));
+    }
+
+    /**
+     * @return Attribute<?string, ?string>
+     */
+    protected function pendingEmail(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => $value === null ? null : self::normalizeEmail($value));
+    }
+
+    /**
+     * The person with this address, however it is written.
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function scopeWithEmail(Builder $query, string $email): void
+    {
+        $query->where('email', self::normalizeEmail($email));
     }
 
     /**

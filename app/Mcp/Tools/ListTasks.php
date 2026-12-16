@@ -69,7 +69,7 @@ class ListTasks extends SprintTool
         if (! empty($validated['assignee'])) {
             $assigneeId = $validated['assignee'] === 'me'
                 ? $user->id
-                : User::where('email', $validated['assignee'])->value('id');
+                : User::withEmail($validated['assignee'])->value('id');
 
             $tasks->where('tasks.assignee_id', $assigneeId ?? 0);
         }

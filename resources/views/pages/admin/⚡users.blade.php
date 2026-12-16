@@ -67,6 +67,9 @@ new class extends Component
 
     public function create(): void
     {
+        // Stored in lower case: checked against the others in lower case too
+        $this->email = User::normalizeEmail($this->email);
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],

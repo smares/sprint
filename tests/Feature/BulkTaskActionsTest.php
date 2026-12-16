@@ -12,6 +12,7 @@ use App\Models\Tag;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ class BulkTaskActionsTest extends TestCase
         $collaborator = User::factory()->create();
         $this->project->setRole($collaborator, ProjectRole::Editor);
         $queriesFor = function (int $count) use ($collaborator): int {
-            $tasks = collect(range(1, $count))->map(function (int $number) use ($collaborator): Task {
+            $tasks = Collection::range(1, $count)->map(function (int $number) use ($collaborator): Task {
                 $task = $this->task("Aufgabe $number", ['assignee_id' => $collaborator->id]);
                 $task->collaborators()->attach($collaborator);
 

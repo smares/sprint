@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\DailyDigestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -86,7 +87,7 @@ class TimeDisplayTest extends TestCase
         $this->assertSame('2027-03-28 03:00:00', $first->format('Y-m-d H:i:s'));
         $this->assertSame('CEST', $first->format('T'));
 
-        $shown = collect(range(0, 47))
+        $shown = Collection::range(0, 47)
             ->map(fn (int $halfHour) => $berlin->inTimezone($this->utc('2027-03-27 23:00:00')->addMinutes(30 * $halfHour)))
             ->filter(fn ($moment) => $moment->format('Y-m-d') === '2027-03-28')
             ->map->isoFormat('L LT');

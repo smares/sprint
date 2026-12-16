@@ -118,7 +118,7 @@ abstract class WriteTaskTool extends SprintTool
             $ids = collect($given['tags'] ?? [])->map(fn (string $name) => $task->project->tags->first(fn ($tag) => mb_strtolower($tag->name) === mb_strtolower($name))?->id
                 ?? throw new ToolFailure("Unknown tag \"{$name}\". Available: ".$task->project->tags->pluck('name')->implode(', ').'.'))->unique()->all();
 
-            $task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $task->tags()->sync($ids), fn (array $ids) => Tag::whereIn('id', $ids)->orderBy('name')->pluck('name')->all());
+            $task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $task->tags()->sync($ids), fn (array $ids) => Tag::whereKey($ids)->orderBy('name')->pluck('name')->all());
         }
 
         if (array_key_exists('collaborators', $given)) {
@@ -127,7 +127,7 @@ abstract class WriteTaskTool extends SprintTool
                 ->when($task->previousAssigneeToKeep($previousAssigneeId, $task->assignee_id === null ? null : (int) $task->assignee_id), fn ($people, $previous) => $people->push($previous->id))
                 ->reject(fn (int $id) => $id === $task->assignee_id)->unique()->all();
 
-            $task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $task->collaborators()->sync($ids), fn (array $ids) => User::whereIn('id', $ids)->orderBy('name')->pluck('name')->all());
+            $task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $task->collaborators()->sync($ids), fn (array $ids) => User::whereKey($ids)->orderBy('name')->pluck('name')->all());
         }
 
         if (array_key_exists('fields', $given)) {

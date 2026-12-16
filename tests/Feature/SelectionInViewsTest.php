@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -331,7 +332,7 @@ class SelectionInViewsTest extends TestCase
     {
         $queriesFor = function (int $count): int {
             $page = Livewire::test('pages::tasks.mine')->call('startSelecting');
-            $ids = collect(range(1, $count))->map(fn () => (string) $this->task(['assignee_id' => $this->user->id])->id)->all();
+            $ids = Collection::range(1, $count)->map(fn () => (string) $this->task(['assignee_id' => $this->user->id])->id)->all();
             $page->set('selected', $ids);
 
             DB::flushQueryLog();

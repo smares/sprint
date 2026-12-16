@@ -97,7 +97,7 @@ class SsoSettings
 
     private function value(string $key, mixed $default): mixed
     {
-        $this->values ??= Setting::query()->whereIn('key', [self::ENABLED, self::DOMAINS])->pluck('value', 'key')->all();
+        $this->values ??= Setting::query()->whereKey([self::ENABLED, self::DOMAINS])->pluck('value', 'key')->all();
 
         return $this->values[$key] ?? $default;
     }

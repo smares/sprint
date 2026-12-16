@@ -206,14 +206,14 @@ class MarkdownService
             return $html;
         }
 
-        $users = User::whereIn('id', collect($mentions)->where('type', 'user')->pluck('id'))->pluck('name', 'id');
+        $users = User::whereKey(collect($mentions)->where('type', 'user')->pluck('id'))->pluck('name', 'id');
         $tasks = Task::with('project')
-            ->whereIn('id', collect($mentions)->where('type', 'task')->pluck('id'))
+            ->whereKey(collect($mentions)->where('type', 'task')->pluck('id'))
             ->get()
             ->filter(fn (Task $task) => Gate::allows('view', $task->project))
             ->pluck('title', 'id');
         $images = Attachment::with('task.project')
-            ->whereIn('id', collect($mentions)->where('type', 'image')->pluck('id'))
+            ->whereKey(collect($mentions)->where('type', 'image')->pluck('id'))
             ->get()
             ->filter(fn (Attachment $attachment) => $attachment->previewKind() === 'image' && Gate::allows('view', $attachment->task->project))
             ->keyBy('id');

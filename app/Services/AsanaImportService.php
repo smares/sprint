@@ -520,7 +520,7 @@ class AsanaImportService
         }
 
         // Deactivated accounts count too: people created by an earlier run stay matched
-        $this->sprintUsers ??= User::query()->get();
+        $this->sprintUsers ??= User::all();
         $person = $this->people[$gid] ?? ['name' => null, 'email' => null];
         $email = mb_strtolower(trim((string) $person['email']));
         $name = mb_strtolower(trim((string) $person['name']));

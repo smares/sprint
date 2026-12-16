@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -159,7 +160,7 @@ class TaskSortingTest extends TestCase
 
     public function test_moving_a_task_only_rewrites_the_positions_that_change(): void
     {
-        $tasks = collect(range(0, 5))->map(fn (int $position) => $this->task(['position' => $position]));
+        $tasks = Collection::range(0, 5)->map(fn (int $position) => $this->task(['position' => $position]));
         $ids = $tasks->pluck('id')->all();
         $updates = 0;
         DB::listen(function ($query) use (&$updates) {

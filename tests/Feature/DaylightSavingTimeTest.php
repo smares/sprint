@@ -352,7 +352,7 @@ class DaylightSavingTimeTest extends TestCase
 
             $task->toggleDone();
 
-            $next = Task::where('id', '!=', $task->id)->whereNull('parent_id')->firstOrFail();
+            $next = Task::whereKeyNot($task)->whereNull('parent_id')->firstOrFail();
             $this->assertSame([$nextStart, $nextDue], [$next->start_date->toDateString(), $next->due_date->toDateString()], $due);
             $this->assertSame('00:00', $next->due_date->format('H:i'));
             $this->assertSame($childDue, $next->children()->firstOrFail()->due_date->toDateString());

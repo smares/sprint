@@ -50,14 +50,14 @@ class TaskFlyoutWeightTest extends TestCase
         $this->project = Project::factory()->create();
         $this->project->setRole($this->me, ProjectRole::Editor);
 
-        $this->members = collect(range(1, 30))->map(function (int $number) {
+        $this->members = Collection::range(1, 30)->map(function (int $number) {
             $member = User::factory()->create(['name' => sprintf('Mitglied %02d Ypsilon', $number)]);
             $this->project->setRole($member, ProjectRole::Editor);
 
             return $member;
         });
-        $this->tags = collect(range(1, 8))->map(fn (int $number) => Tag::factory()->for($this->project)->create(['name' => sprintf('Etikett %d Zeta', $number)]));
-        $this->others = collect(range(1, 40))->map(fn (int $number) => Task::factory()->for($this->project)->create(['title' => sprintf('Fernes Thema %02d Omega', $number), 'creator_id' => $this->me->id]));
+        $this->tags = Collection::range(1, 8)->map(fn (int $number) => Tag::factory()->for($this->project)->create(['name' => sprintf('Etikett %d Zeta', $number)]));
+        $this->others = Collection::range(1, 40)->map(fn (int $number) => Task::factory()->for($this->project)->create(['title' => sprintf('Fernes Thema %02d Omega', $number), 'creator_id' => $this->me->id]));
 
         $priority = CustomField::factory()->for($this->project)->select()->create(['name' => 'Priorität']);
         CustomFieldOption::create(['custom_field_id' => $priority->id, 'name' => 'Hoch', 'position' => 0]);

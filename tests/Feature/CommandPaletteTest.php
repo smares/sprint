@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -120,7 +121,7 @@ class CommandPaletteTest extends TestCase
 
     public function test_without_a_search_it_offers_the_favorites_and_the_ten_last_opened_projects(): void
     {
-        $projects = collect(range(1, 14))->map(fn (int $number) => $this->project(sprintf('Projekt %02d', $number)));
+        $projects = Collection::range(1, 14)->map(fn (int $number) => $this->project(sprintf('Projekt %02d', $number)));
         $this->user->favoriteProjects()->attach($projects[13]->id, ['position' => 1]);
 
         foreach ([5, 2, 9] as $index) {
@@ -136,7 +137,7 @@ class CommandPaletteTest extends TestCase
 
     public function test_searching_still_finds_every_project_but_shows_at_most_twenty(): void
     {
-        collect(range(1, 25))->each(fn (int $number) => $this->project(sprintf('Kunde %02d', $number)));
+        Collection::range(1, 25)->each(fn (int $number) => $this->project(sprintf('Kunde %02d', $number)));
         $this->project('Intern');
 
         $palette = Livewire::test('command-palette')->set('query', 'kunde');

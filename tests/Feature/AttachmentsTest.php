@@ -245,6 +245,16 @@ final class AttachmentsTest extends TestCase
         Storage::disk()->assertMissing($projectPath);
     }
 
+    public function test_the_name_a_browser_sends_is_cleaned_like_over_mcp(): void
+    {
+        $attachment = $this->task->attachUpload(UploadedFile::fake()->createWithContent("../ordner/Be\u{0007}richt\n.pdf", 'PDF-Inhalt'));
+
+        $this->assertSame('Bericht.pdf', $attachment->name);
+
+        $long = $this->task->attachUpload(UploadedFile::fake()->createWithContent(str_repeat('a', 300).'.pdf', 'PDF-Inhalt'));
+        $this->assertSame(255, mb_strlen($long->name));
+    }
+
     public function test_sizes_are_shown_in_a_readable_way(): void
     {
         $attachment = Attachment::factory()->for($this->task)->create(['size' => 1_572_864]);

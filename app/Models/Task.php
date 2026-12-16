@@ -637,7 +637,8 @@ class Task extends Model
         try {
             return $this->attachments()->create([
                 'user_id' => auth()->id(),
-                'name' => $file->getClientOriginalName(),
+                // What the browser says is the name: no folders or control characters, at most 255 characters (as over MCP)
+                'name' => Attachment::cleanName($file->getClientOriginalName()),
                 'path' => $path,
                 'mime_type' => $file->getMimeType(),
                 'size' => $file->getSize(),

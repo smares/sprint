@@ -963,68 +963,71 @@ new class extends Component
             ]);
         }
 
-        $dependencyChanges = DB::transaction(function () use ($validated) {
-            $blockers = $this->task->blockers()->sync($validated['blockerIds']);
-            $blocking = $this->task->blocking()->sync($validated['blockingIds']);
+        // All of it or nothing: a failure halfway would leave the dependencies saved and the rest not
+        DB::transaction(function () use ($validated): void {
+            $dependencyChanges = DB::transaction(function () use ($validated) {
+                $blockers = $this->task->blockers()->sync($validated['blockerIds']);
+                $blocking = $this->task->blocking()->sync($validated['blockingIds']);
 
-            if ($this->task->hasDependencyCycle()) {
-                throw ValidationException::withMessages([
-                    'blockingIds' => __('These dependencies would form a cycle.'),
-                ]);
-            }
+                if ($this->task->hasDependencyCycle()) {
+                    throw ValidationException::withMessages([
+                        'blockingIds' => __('These dependencies would form a cycle.'),
+                    ]);
+                }
 
-            return ['blockers' => $blockers, 'blocking' => $blocking];
+                return ['blockers' => $blockers, 'blocking' => $blocking];
+            });
+
+            // What the form changed is measured against what was stored before saving: an automation that fires during the
+            // save may add tags or set fields, and those must not be undone by the form's unchanged values
+            $tagsBefore = $this->task->tags()->pluck('tags.id')->all();
+            $fieldsBefore = $this->storedFieldValues();
+
+            $parentChanged = ($validated['parentId'] ?: null) !== $this->task->parent_id;
+            $previousAssigneeId = $this->task->assignee_id === null ? null : (int) $this->task->assignee_id;
+            $collaboratorsBefore = $this->storedCollaboratorIds();
+
+            // Before the change is saved, so that what a rule does about it reaches the person who had the task too
+            $this->task->keepPreviousAssigneeAsCollaborator($previousAssigneeId, ($validated['assigneeId'] ?: null) === null ? null : (int) $validated['assigneeId']);
+
+            $this->task->update([
+                'title' => trim((string) preg_replace('/\s*\R\s*/u', ' ', $validated['title'])),
+                'description' => $validated['description'] ?: null,
+                'status_id' => $validated['statusId'],
+                'parent_id' => $validated['parentId'] ?: null,
+                'position' => $parentChanged
+                    ? Task::nextPositionIn($this->task->project->tasks()->where('parent_id', $validated['parentId'] ?: null))
+                    : $this->task->position,
+                'assignee_id' => $validated['assigneeId'] ?: null,
+                'due_date' => $validated['dueDate'] ?: null,
+                'start_date' => $validated['startDate'] ?: null,
+                'repeat_unit' => $validated['repeatUnit'] ?: null,
+                'repeat_interval' => (int) $validated['repeatInterval'],
+                'repeat_mode' => $validated['repeatMode'],
+                'repeat_until' => ($validated['repeatUnit'] ?: null) ? ($validated['repeatUntil'] ?: null) : null,
+            ]);
+
+            $this->saveFieldValues($validated['fieldValues'] ?? [], $fieldsBefore);
+
+            $tagChanges = $this->task->tags()->sync($this->tagsToKeep(
+                $tagsBefore,
+                array_map(intval(...), $validated['tagIds']),
+                $this->task->tags()->pluck('tags.id')->all(),
+            ));
+            // Whoever joined while saving (the person who handed the task over, or somebody a rule added) is not undone by the form's list, which
+            // was read before; and the assignee is whoever has the task now, which a rule may have changed
+            $assigneeNow = (string) Task::whereKey($this->task->getKey())->value('assignee_id');
+            $joinedWhileSaving = array_diff($this->storedCollaboratorIds(), $collaboratorsBefore);
+            $collaboratorChanges = $this->task->collaborators()->sync(
+                collect($validated['collaboratorIds'])->merge($joinedWhileSaving)->unique()->diff([$assigneeNow])->values()->all()
+            );
+
+            $names = fn (string $model, string $column) => fn (array $ids) => $model::whereIn('id', $ids)->orderBy($column)->pluck($column)->all();
+            $this->task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $tagChanges, $names(Tag::class, 'name'));
+            $this->task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $collaboratorChanges, $names(User::class, 'name'));
+            $this->task->logSyncChanges(ActivityType::BlockersAdded, ActivityType::BlockersRemoved, $dependencyChanges['blockers'], $names(Task::class, 'title'));
+            $this->task->logSyncChanges(ActivityType::BlockingAdded, ActivityType::BlockingRemoved, $dependencyChanges['blocking'], $names(Task::class, 'title'));
         });
-
-        // What the form changed is measured against what was stored before saving: an automation that fires during the
-        // save may add tags or set fields, and those must not be undone by the form's unchanged values
-        $tagsBefore = $this->task->tags()->pluck('tags.id')->all();
-        $fieldsBefore = $this->storedFieldValues();
-
-        $parentChanged = ($validated['parentId'] ?: null) !== $this->task->parent_id;
-        $previousAssigneeId = $this->task->assignee_id === null ? null : (int) $this->task->assignee_id;
-        $collaboratorsBefore = $this->storedCollaboratorIds();
-
-        // Before the change is saved, so that what a rule does about it reaches the person who had the task too
-        $this->task->keepPreviousAssigneeAsCollaborator($previousAssigneeId, ($validated['assigneeId'] ?: null) === null ? null : (int) $validated['assigneeId']);
-
-        $this->task->update([
-            'title' => trim((string) preg_replace('/\s*\R\s*/u', ' ', $validated['title'])),
-            'description' => $validated['description'] ?: null,
-            'status_id' => $validated['statusId'],
-            'parent_id' => $validated['parentId'] ?: null,
-            'position' => $parentChanged
-                ? Task::nextPositionIn($this->task->project->tasks()->where('parent_id', $validated['parentId'] ?: null))
-                : $this->task->position,
-            'assignee_id' => $validated['assigneeId'] ?: null,
-            'due_date' => $validated['dueDate'] ?: null,
-            'start_date' => $validated['startDate'] ?: null,
-            'repeat_unit' => $validated['repeatUnit'] ?: null,
-            'repeat_interval' => (int) $validated['repeatInterval'],
-            'repeat_mode' => $validated['repeatMode'],
-            'repeat_until' => ($validated['repeatUnit'] ?: null) ? ($validated['repeatUntil'] ?: null) : null,
-        ]);
-
-        $this->saveFieldValues($validated['fieldValues'] ?? [], $fieldsBefore);
-
-        $tagChanges = $this->task->tags()->sync($this->tagsToKeep(
-            $tagsBefore,
-            array_map(intval(...), $validated['tagIds']),
-            $this->task->tags()->pluck('tags.id')->all(),
-        ));
-        // Whoever joined while saving (the person who handed the task over, or somebody a rule added) is not undone by the form's list, which
-        // was read before; and the assignee is whoever has the task now, which a rule may have changed
-        $assigneeNow = (string) Task::whereKey($this->task->getKey())->value('assignee_id');
-        $joinedWhileSaving = array_diff($this->storedCollaboratorIds(), $collaboratorsBefore);
-        $collaboratorChanges = $this->task->collaborators()->sync(
-            collect($validated['collaboratorIds'])->merge($joinedWhileSaving)->unique()->diff([$assigneeNow])->values()->all()
-        );
-
-        $names = fn (string $model, string $column) => fn (array $ids) => $model::whereIn('id', $ids)->orderBy($column)->pluck($column)->all();
-        $this->task->logSyncChanges(ActivityType::TagsAdded, ActivityType::TagsRemoved, $tagChanges, $names(Tag::class, 'name'));
-        $this->task->logSyncChanges(ActivityType::CollaboratorsAdded, ActivityType::CollaboratorsRemoved, $collaboratorChanges, $names(User::class, 'name'));
-        $this->task->logSyncChanges(ActivityType::BlockersAdded, ActivityType::BlockersRemoved, $dependencyChanges['blockers'], $names(Task::class, 'title'));
-        $this->task->logSyncChanges(ActivityType::BlockingAdded, ActivityType::BlockingRemoved, $dependencyChanges['blocking'], $names(Task::class, 'title'));
         $this->showChangesByAutomations();
         $this->forgetComments();
 

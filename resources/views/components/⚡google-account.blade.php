@@ -34,6 +34,7 @@ new class extends Component
             $this->confirmPassword();
         }
 
+        session()->put(\App\Http\Controllers\GoogleAuthController::LINK_REQUEST_SESSION_KEY, true);
         $this->redirect(route('auth.google.link'));
     }
 

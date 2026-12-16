@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\TaskDueTomorrow;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -84,6 +85,23 @@ final class DueReminderTest extends TestCase
 
         $this->artisan('reminders:send', ['--force' => true])->assertSuccessful();
         Notification::assertCount(2);
+    }
+
+    public function test_a_run_that_broke_off_leaves_the_day_open_and_two_runs_do_not_overlap(): void
+    {
+        Notification::fake();
+        $this->taskDue('2026-10-09');
+
+        // Another run holds the lock: this one sends nothing and does not mark the day
+        $other = Cache::lock('sprint:reminders-sending', 3600);
+        $other->get();
+        $this->artisan('reminders:send')->expectsOutputToContain('another run')->assertSuccessful();
+        Notification::assertNothingSent();
+        $this->assertFalse(Cache::has('sprint:reminders-sent:2026-10-08'));
+
+        $other->release();
+        $this->artisan('reminders:send')->expectsOutputToContain('1 reminder(s)')->assertSuccessful();
+        $this->assertTrue(Cache::has('sprint:reminders-sent:2026-10-08'));
     }
 
     public function test_the_entry_reads_in_the_language_of_the_reader(): void

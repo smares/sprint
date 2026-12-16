@@ -32,6 +32,12 @@ class GoogleAuthController extends Controller
     /** Whether the sign-in is to be remembered ("Stay signed in"). */
     private const string REMEMBER_SESSION_KEY = 'sso.remember';
 
+    /**
+     * Set by the profile (components/⚡google-account, a Livewire request with its CSRF token) right before it sends the
+     * browser to link(): a link from another site, followed while the password is still confirmed, has none.
+     */
+    public const string LINK_REQUEST_SESSION_KEY = 'sso.link_requested';
+
     /** As long as the code may come after Google as after the password (pages/⚡login). */
     private const int CHALLENGE_MINUTES = 5;
 
@@ -56,7 +62,11 @@ class GoogleAuthController extends Controller
     {
         $this->ensureAvailable();
 
-        // Google replaces the second factor: connecting needs the password again (asked in the profile)
+        if (! $request->session()->pull(self::LINK_REQUEST_SESSION_KEY, false)) {
+            return to_route('profile', ['tab' => 'security'])->with('warning', __('Signing in with Google did not work. Please try again.'));
+        }
+
+        // Google signs in without the password: connecting needs the password again (asked in the profile)
         if (Carbon::now()
             ->getTimestamp() - (int) $request->session()->get('auth.password_confirmed_at', 0) >= (int) config('auth.password_timeout', 10800)) {
             return to_route('profile', ['tab' => 'security'])->with('warning', __('Please confirm your password first, then connect your Google account.'));

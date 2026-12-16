@@ -153,7 +153,7 @@ new class extends Component
 
         $id = self::DRAFT_ID_BASE + count($this->draftImages) + 1;
         $this->draftImages[$id] = $this->inlineUpload;
-        $name = $this->inlineUpload->getClientOriginalName();
+        $name = \App\Models\Attachment::cleanName($this->inlineUpload->getClientOriginalName());
         $this->reset('inlineUpload');
 
         return ['id' => $id, 'name' => $name];
